@@ -9,6 +9,10 @@
   "orientation": "portrait",
   "background_color": "#111113",
   "theme_color": "#111113",
+  "shortcuts": [
+    {"name": "WLAN wechseln", "short_name": "WLAN", "description": "Reachy per Bluetooth mit einem anderen WLAN verbinden", "url": "./?wlan",
+     "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ],
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
