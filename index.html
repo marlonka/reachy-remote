@@ -114,6 +114,8 @@ main { padding-block: 1rem calc(6rem + env(safe-area-inset-bottom, 0px)); }
 .banner { display: grid; gap: .4rem; }
 .banner:empty { display: none; }
 .banner .note.badnote { background: #2e1417; border-color: #7a2630; color: #ffc9cc; }
+.demo-note { margin-block-end: .9rem; }
+.demo-note a { color: inherit; font-weight: 600; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: 0 0 .4rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; min-inline-size: 0; }
@@ -220,6 +222,7 @@ dialog h1 { font-size: 1.15rem; }
   </header>
 
   <main class="wrap-page">
+    <p id="demo-note" class="note demo-note" role="note" hidden>Vorschau mit Beispieldaten: nicht mit Reachy verbunden, es entstehen keine Kosten. <a href="./">Zur echten Fernbedienung</a></p>
     <!-- Start -->
     <section id="view-home" class="view" aria-labelledby="nav-home">
       <div id="banner" class="banner" aria-live="polite"></div>
@@ -660,7 +663,7 @@ class DemoLink {
             usage: { live_s: 93, live_usd: 0.0775, backend_usd: 0.0012, usd: 0.0787, searches: 1, model: 'gpt-6-luna', confirmed: false } } },
         wifi: { mac: '2c:cf:67:00:11:22' }, internet: { state: 'online' }, missing: [],
         settings: { REACHY_PERSONA: 'santa', REACHY_LANGUAGE: 'de', OPENAI_LIVE_VOICE: '', VOICE: 'flitz', REACHY_CITY: 'Hamburg', REACHY_GREETING: true,
-          REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 600, PERSONA_LABEL: 'Weihnachtsmann',
+          REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 300, PERSONA_LABEL: 'Weihnachtsmann',
           OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
         audio: { volume: 70, mic: 60 }, key: { hint: '…a1b2' }, name: 'Reachy Mini', version: 'demo', now,
       },
@@ -741,6 +744,7 @@ async function boot() {
   wire();
   if (new URLSearchParams(location.search).has('demo')) {
     S.link = new DemoLink({});
+    $('#demo-note').hidden = false;
     enter();
     applyStatus(S.link.state, S.link.state.voice.now);
     return;
@@ -1078,7 +1082,7 @@ function fillSettings(st) {
   set('REACHY_CITY', st.REACHY_CITY);
   set('REACHY_IDLE_TIMEOUT', Math.round(st.REACHY_IDLE_TIMEOUT || 60));
   if (!S.settingsDirty.has('REACHY_GREETING')) f.REACHY_GREETING.checked = Boolean(st.REACHY_GREETING);
-  if (!S.settingsDirty.has('REACHY_MAX_SESSION') && document.activeElement !== $('#max-min')) $('#max-min').value = Math.round((st.REACHY_MAX_SESSION || 600) / 60);
+  if (!S.settingsDirty.has('REACHY_MAX_SESSION') && document.activeElement !== $('#max-min')) $('#max-min').value = Math.round((st.REACHY_MAX_SESSION || 300) / 60);
   costCap();
 }
 function fillSelect(sel, pairs) {
