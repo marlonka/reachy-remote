@@ -168,6 +168,13 @@ dialog {
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { background: rgb(0 0 0 / .6); overflow: hidden; overscroll-behavior: contain; }
 dialog h1 { font-size: 1.15rem; }
+dialog h2 { margin-block: 1.2rem .4rem; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.dlg-head h1 { margin: 0; }
+#rescue-msg:empty { display: none; }
+details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--target); display: flex; align-items: center; margin-block-start: 1rem; }
+.tools { display: grid; gap: .8rem; margin-block-start: .4rem; }
+.tools p { margin: .3rem 0 0; }
 
 /* toasts */
 #toasts { position: fixed; inset: auto 0 calc(5.2rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: 20; }
@@ -198,6 +205,8 @@ dialog h1 { font-size: 1.15rem; }
   <div id="ble-start" hidden>
     <button id="btn-ble" class="primary big" type="button">Mit Bluetooth verbinden</button>
     <p class="muted small">Funktioniert ohne gemeinsames WLAN. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
+    <button id="btn-rescue" class="big" type="button">WLAN-Rettung</button>
+    <p class="muted small">Reachy im falschen WLAN oder die Sprach-App startet nicht? WLAN prüfen, wechseln oder vergessen, direkt über Pollens Bluetooth-Dienst.</p>
   </div>
 
   <form id="pin-form" hidden>
@@ -357,6 +366,7 @@ dialog h1 { font-size: 1.15rem; }
         <div class="row">
           <button id="btn-wifi-add" class="primary" type="button">WLAN hinzufügen</button>
           <button id="btn-hotspot" type="button">Zum Reachy-Hotspot</button>
+          <button id="btn-rescue-main" type="button" data-ble-only>WLAN-Rettung</button>
         </div>
         <p class="muted small">WLAN-MAC: <code id="wifi-mac">–</code></p>
       </article>
@@ -409,7 +419,7 @@ dialog h1 { font-size: 1.15rem; }
 <dialog id="dlg-code" aria-labelledby="dlg-code-title">
   <form method="dialog" id="code-form">
     <h1 id="dlg-code-title">Roboter-Code</h1>
-    <p class="muted small">Die 5 Zeichen, die auch Pollens Reachy-Mini-App beim Bluetooth-Verbinden verlangt (das Ende der Seriennummer). Wer die Fernbedienung schon über WLAN nutzt, findet ihn unter Einstellungen.</p>
+    <p class="muted small">Die letzten 5 Ziffern der Seriennummer (SN auf dem Aufkleber an Reachys Unterseite), dieselben wie in Pollens Reachy-Mini-App. Wer die Fernbedienung schon über WLAN nutzt, findet ihn unter Einstellungen.</p>
     <label for="code-input" class="sr">Roboter-Code</label>
     <input id="code-input" minlength="5" maxlength="5" required autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary">Verbinden</button></div>
@@ -428,6 +438,51 @@ dialog h1 { font-size: 1.15rem; }
     <p class="muted small" id="wifi-note"></p>
     <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="wifi-go">Verbinden</button></div>
   </form>
+</dialog>
+
+<dialog id="dlg-rescue" aria-labelledby="dlg-rescue-title">
+  <div class="dlg-head">
+    <h1 id="dlg-rescue-title">WLAN-Rettung</h1>
+    <button type="button" id="rescue-close" aria-label="Schließen">✕</button>
+  </div>
+  <p class="muted small">Spricht direkt mit Pollens Bluetooth-Dienst auf Reachy. Klappt auch, wenn die Sprach-App nicht läuft oder Reachy im falschen WLAN hängt.</p>
+  <p id="rescue-msg" class="note" role="status"></p>
+  <div class="row" id="rescue-retry-row" hidden><button type="button" id="rescue-retry" class="primary">Erneut verbinden</button></div>
+  <div id="rescue-body" hidden>
+    <dl class="facts">
+      <dt>WLAN</dt><dd id="rescue-net">–</dd>
+      <dt>Adresse</dt><dd id="rescue-ip">–</dd>
+    </dl>
+    <p id="rescue-err" class="bad small" hidden></p>
+    <div class="row"><button type="button" id="rescue-refresh">Aktualisieren</button></div>
+
+    <h2>Gespeicherte Netze</h2>
+    <ul id="rescue-known" class="list" aria-label="Gespeicherte Netze"></ul>
+
+    <h2>Mit neuem WLAN verbinden</h2>
+    <form id="rescue-form">
+      <div class="row"><span class="muted small grow" id="rescue-scan-state"></span><button type="button" id="rescue-scan">Netze suchen</button></div>
+      <div id="rescue-scan-list" class="list scan" role="radiogroup" aria-label="Netze in der Nähe"></div>
+      <label>Netzname (SSID) <input id="rescue-ssid" required maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Passwort <input id="rescue-pass" type="password" minlength="8" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="muted small">Das Passwort wird hier auf dem Handy mit dem Roboter-Code verschlüsselt, mit demselben Verfahren wie in Pollens App.</p>
+      <button class="primary" id="rescue-go">Verbinden</button>
+    </form>
+
+    <details class="sub" id="rescue-tools">
+      <summary>Weitere Werkzeuge</summary>
+      <div class="tools">
+        <div data-tool="HOTSPOT"><button type="button">Zum Reachy-Hotspot</button>
+          <p class="muted small">Trennt das WLAN bis zum nächsten Neustart. Reachy öffnet sein Netz <code>reachy-mini-ap</code>.</p></div>
+        <div data-tool="WIFI_RESET"><button type="button" class="danger">Alle WLANs vergessen</button>
+          <p class="muted small">Löscht alle gespeicherten Netze. Danach öffnet Reachy seinen Hotspot.</p></div>
+        <div data-tool="RESTART_DAEMON"><button type="button">Reachy-Dienst neu starten</button>
+          <p class="muted small">Hilft, wenn Reachy hängt oder sein Hauptdienst nicht antwortet.</p></div>
+        <div data-tool="SOFTWARE_RESET"><button type="button" class="danger">Software zurücksetzen</button>
+          <p class="muted small">Werkszustand: löscht alle Apps, auch die Sprach-App.</p></div>
+      </div>
+    </details>
+  </div>
 </dialog>
 
 <dialog id="dlg-key" aria-labelledby="dlg-key-title" closedby="any">
@@ -554,7 +609,7 @@ class BleLink {
   pick() {
     return navigator.bluetooth.requestDevice({
       filters: [{ services: [POLLEN_ADV] }, { services: [SVC] }, { namePrefix: 'Reachy' }],
-      optionalServices: [SVC],
+      optionalServices: [SVC, P_SVC], // P_SVC: the Wi-Fi rescue can use the same device without asking again
     });
   }
 
@@ -566,7 +621,8 @@ class BleLink {
     try {
       svc = await server.getPrimaryService(SVC);
     } catch {
-      throw new Error('Auf diesem Roboter läuft der Bluetooth-Dienst der Sprach-App nicht. Siehe Anleitung: „Bluetooth einrichten“.');
+      throw new Error('Auf Reachy läuft der Bluetooth-Dienst der Sprach-App nicht (noch nicht installiert?). ' +
+        'WLAN prüfen und wechseln geht trotzdem: „WLAN-Rettung“.');
     }
     this.rx = await svc.getCharacteristic(RX);
     this.tx = await svc.getCharacteristic(TX);
@@ -686,10 +742,222 @@ class DemoLink {
   close() {}
 }
 
+/* rescue:start — Pollen's own Bluetooth service (bluetooth_service.py in Pollen's daemon); it runs without the voice app */
+const P_SVC = '12345678-1234-5678-1234-56789abcdef0';
+const P_CMD = '12345678-1234-5678-1234-56789abcdef1';
+const P_RESP = '12345678-1234-5678-1234-56789abcdef2';
+const P_NET = '12345678-1234-5678-1234-56789abcdef4'; // read-only, in the advertised status service (POLLEN_ADV)
+const P_TOOLS = '12345678-1234-5678-1234-56789abcdef6';
+const P_ERRORS = [
+  [/^Incorrect PIN/i, () => 'Roboter-Code falsch.'],
+  [/^Too many attempts\D*(\d+)/i, (m) => `Zu viele Versuche. Bitte ${m[1]} s warten.`],
+  [/^Not connected/i, () => 'Reachy hat die Anmeldung vergessen. Bitte noch einmal versuchen.'],
+  [/^Daemon unreachable/i, () => 'Reachys Hauptdienst antwortet nicht. Unter „Weitere Werkzeuge“ den Reachy-Dienst neu starten.'],
+  [/^Busy/i, () => 'Reachy ist gerade mit dem WLAN beschäftigt. Bitte kurz warten.'],
+  [/^Bad credentials/i, () => 'Reachy konnte das Passwort nicht entschlüsseln (Roboter-Code falsch?).'],
+  [/^Unknown ssid/i, () => 'Dieses Netz ist auf Reachy nicht gespeichert.'],
+  [/^Cannot forget hotspot/i, () => 'Den eigenen Hotspot kann Reachy nicht vergessen.'],
+  [/^Scan failed/i, () => 'Die Suche nach Netzen ist fehlgeschlagen.'],
+  [/^Command '.*' not found/i, () => 'Diesen Befehl kennt Reachys Software nicht.'],
+];
+
+const gattText = (dv) => new TextDecoder().decode(dv).trim();
+
+function within(promise, ms, message = 'Reachy antwortet nicht.') {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+/** German text for an "ERROR: …" or "ECHO: …" reply, '' for anything else. */
+function pollenError(reply) {
+  const r = String(reply ?? '').trim();
+  if (/^ECHO/i.test(r)) return 'Reachys Software ist für diesen Befehl zu alt. Bitte Reachy zuerst aktualisieren.';
+  if (!/^ERROR/i.test(r)) return '';
+  const text = r.replace(/^ERROR:?\s*/i, '');
+  for (const [re, say] of P_ERRORS) { const m = text.match(re); if (m) return say(m); }
+  return text || 'Reachy hat den Befehl abgelehnt.';
+}
+
+/** NETWORK_STATUS: "CONNECTED [wlan0] 192.168.1.50 ; [eth0] 10.0.0.1", "HOTSPOT [wlan0] 10.42.0.1" or "OFFLINE". */
+function parseNetwork(raw) {
+  const s = String(raw ?? '').trim();
+  const mode = s.startsWith('CONNECTED') ? 'wlan' : s.startsWith('HOTSPOT') ? 'hotspot' : s.startsWith('OFFLINE') ? 'offline' : '';
+  const ips = {};
+  for (const m of s.matchAll(/\[([^\]]+)\]\s+(\d+\.\d+\.\d+\.\d+)/g)) ips[m[1]] = m[2];
+  return { mode, ip: mode === 'wlan' ? ips.wlan0 || Object.values(ips)[0] || '' : '' };
+}
+
+/** AVAILABLE_COMMANDS: "HOTSPOT, RESTART_DAEMON, …", or "None". */
+function parseTools(raw) {
+  return [...new Set(String(raw ?? '').split(',').map((s) => s.trim()).filter((s) => s && s.toLowerCase() !== 'none'))];
+}
+
+/** WIFI_STATUS: {"mode","connected","error"}, plus "known" (saved networks) after the robot code. */
+function parseWifi(raw) {
+  try {
+    const o = JSON.parse(raw);
+    if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+  } catch { /* an error line */ }
+  return { mode: null, connected: null, error: pollenError(raw) || String(raw ?? '') };
+}
+
+/** WIFI_CONNECT_ENC: the password sealed for the robot's current key, the robot code as HKDF salt, the SSID bound in. */
+async function sealedConnect(keyexReply, ssid, password, code) {
+  let pub = null;
+  try { pub = JSON.parse(keyexReply); } catch { /* an error line */ }
+  if (!pub?.pk || !pub?.kid) throw new Error(pollenError(keyexReply) || 'Reachy hat keinen Schlüssel geschickt.');
+  return 'WIFI_CONNECT_ENC ' + JSON.stringify({ ssid, ...(await seal(pub, password, code, WIFI_INFO, ssid)) });
+}
+
+class PollenLink {
+  backlog = [];
+  waiter = null;
+  queue = Promise.resolve();
+
+  /** shared: the voice app's Bluetooth link rides on the same connection, so closing must not disconnect it. */
+  constructor(device, { shared = false, dropped } = {}) {
+    this.device = device;
+    this.shared = shared;
+    this.onDrop = () => dropped?.();
+    this.onNote = (e) => this.note(gattText(e.target.value));
+  }
+
+  async open() {
+    this.device.addEventListener('gattserverdisconnected', this.onDrop);
+    const server = this.device.gatt.connected ? this.device.gatt : await this.device.gatt.connect();
+    let svc;
+    try {
+      svc = await server.getPrimaryService(P_SVC);
+    } catch (e) {
+      if (e?.name === 'SecurityError') throw Object.assign(new Error('Bitte Reachy einmal neu auswählen.'), { repick: true });
+      throw new Error('Pollens Bluetooth-Dienst antwortet nicht. Reachy aus- und wieder einschalten, dann erneut versuchen.');
+    }
+    this.cmd = await svc.getCharacteristic(P_CMD);
+    this.resp = await svc.getCharacteristic(P_RESP);
+    this.status = await server.getPrimaryService(POLLEN_ADV).catch(() => null);
+    this.resp.addEventListener('characteristicvaluechanged', this.onNote);
+    try {
+      await this.resp.startNotifications();
+      this.notifying = true;
+    } catch { /* then ask() polls the reply value instead */ }
+  }
+
+  note(text) {
+    const w = this.waiter;
+    if (w) { this.waiter = null; w(text); } else this.backlog.push(text);
+  }
+
+  nextNote(ms) {
+    if (this.backlog.length) return Promise.resolve(this.backlog.shift());
+    return within(new Promise((resolve) => { this.waiter = resolve; }), ms).finally(() => { this.waiter = null; });
+  }
+
+  /** The robot has one reply slot, so one exchange at a time. */
+  serial(fn) {
+    const job = this.queue.then(fn);
+    this.queue = job.catch(() => {});
+    return job;
+  }
+
+  /** Write a command and read the immediate reply; "OK: working" means the result follows as a notification. */
+  async ask(cmd, wait = 20000) {
+    this.backlog.length = 0; // whatever is still queued belongs to an earlier command
+    await within(this.cmd.writeValueWithResponse(enc(cmd)), 10000);
+    const sync = gattText(await within(this.resp.readValue(), 8000));
+    if (sync !== 'OK: working') return sync;
+    if (this.notifying) return this.nextNote(wait);
+    for (const end = Date.now() + wait; Date.now() < end;) { // without notifications the result still lands in the value
+      await new Promise((r) => setTimeout(r, 500));
+      const now = gattText(await within(this.resp.readValue(), 8000));
+      if (now !== 'OK: working') return now;
+    }
+    throw new Error('Reachy antwortet nicht.');
+  }
+
+  async readStatus(uuid) {
+    if (!this.status) return '';
+    return gattText(await within((await this.status.getCharacteristic(uuid)).readValue(), 6000));
+  }
+
+  /** PIN_<robot code> opens a 5-minute session for the Wi-Fi commands; every script needs a fresh one. */
+  async signIn(code) {
+    const reply = await this.ask('PIN_' + code, 8000);
+    if (/^OK/i.test(reply)) return;
+    throw Object.assign(new Error(pollenError(reply) || 'Anmeldung fehlgeschlagen.'), { badCode: /Incorrect PIN/i.test(reply) });
+  }
+
+  /**
+   * CMD_<name> runs commands/<name>.sh on the robot. The robot blocks while the script runs and never confirms
+   * success (the write then fails), so a link that still answers PING means the script ran.
+   * Returns 'done', 'dropped' (the link went down meanwhile) or 'unknown'.
+   */
+  async runScript(name) {
+    try {
+      await within(this.cmd.writeValueWithResponse(enc('CMD_' + name)), 60000);
+    } catch {
+      if (!this.device.gatt.connected) return 'dropped';
+      return (await this.ask('PING', 8000).catch(() => '')) === 'PONG' ? 'done' : 'unknown';
+    }
+    const error = pollenError(gattText(await within(this.resp.readValue(), 8000))); // else the PIN's "OK: Connected"
+    if (error) throw new Error(error);
+    return 'done';
+  }
+
+  close() {
+    this.device.removeEventListener('gattserverdisconnected', this.onDrop);
+    this.resp?.removeEventListener('characteristicvaluechanged', this.onNote);
+    if (!this.shared && this.device.gatt.connected) this.device.gatt.disconnect();
+  }
+}
+/* rescue:end */
+
+/** The preview's stand-in for Pollen's Bluetooth service. */
+class DemoPollen {
+  wifi = { mode: 'wlan', connected: 'FritzBox 7590', known: ['FritzBox 7590', 'Gast-WLAN'], error: null };
+  async open() {
+    const pair = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+    this.pk = b64e(await crypto.subtle.exportKey('raw', pair.publicKey));
+  }
+  serial(fn) { return fn(); }
+  async ask(cmd) {
+    await new Promise((r) => setTimeout(r, 400));
+    const w = this.wifi;
+    if (cmd === 'WIFI_STATUS') return JSON.stringify(w);
+    if (cmd === 'WIFI_SCAN') return JSON.stringify(['FritzBox 7590', 'Gast-WLAN', 'Büro 5G']);
+    if (cmd === 'WIFI_KEYEX') return JSON.stringify({ kid: 'demo', pk: this.pk, alg: 'x25519-hkdf-sha256-aesgcm' });
+    if (cmd.startsWith('WIFI_CONNECT_ENC ')) {
+      const { ssid } = JSON.parse(cmd.slice(17));
+      this.wifi = { mode: 'wlan', connected: ssid, known: [...new Set([...w.known, ssid])], error: null };
+      return `OK: Connecting to ${ssid}`;
+    }
+    if (cmd.startsWith('WIFI_FORGET ')) {
+      const ssid = cmd.slice(12);
+      const active = w.mode === 'wlan' && w.connected === ssid;
+      this.wifi = { ...w, known: w.known.filter((n) => n !== ssid), ...(active ? { mode: 'hotspot', connected: 'Hotspot' } : {}) };
+      return `OK: Forgotten ${ssid}`;
+    }
+    return 'PONG';
+  }
+  async readStatus(uuid) {
+    if (uuid === P_TOOLS) return 'HOTSPOT, RESTART_DAEMON, SOFTWARE_RESET, WIFI_RESET';
+    return this.wifi.mode === 'wlan' ? 'CONNECTED [wlan0] 192.168.178.42' : 'HOTSPOT [wlan0] 10.42.0.1';
+  }
+  async signIn() {}
+  async runScript(name) {
+    await new Promise((r) => setTimeout(r, 1200));
+    if (name === 'HOTSPOT') this.wifi = { ...this.wifi, mode: 'hotspot', connected: 'Hotspot' };
+    if (name === 'WIFI_RESET') this.wifi = { mode: 'hotspot', connected: 'Hotspot', known: [], error: null };
+    return 'done';
+  }
+  close() {}
+}
+
 // ---- state ----
 const S = {
   link: null, data: null, offset: 0, view: 'home', moves: null, options: null, code: '',
   savedHttp: [], savedAt: 0, logsAfter: 0, settingsDirty: new Set(), sliding: new Set(), pollTimer: 0, reconnecting: false,
+  rescueDevice: null,
 };
 const isBle = () => S.link?.kind === 'ble';
 const voiceUp = () => Boolean(S.data?.voice);
@@ -804,6 +1072,7 @@ async function connectBle(device, quiet = false) {
     }
   } catch (e) {
     link.closing = true;
+    if (link.device) S.rescueDevice = link.device; // the Wi-Fi rescue reuses it without a second device picker
     try { link.device?.gatt?.disconnect(); } catch { /* gone */ }
     const msg = e?.name === 'NotFoundError' ? 'Kein Roboter gewählt.' : e?.message;
     if (!quiet) setMsg(msg || '');
@@ -1222,6 +1491,259 @@ async function wifiConnect(e) {
   } finally { go.disabled = false; }
 }
 
+// ---- Wi-Fi rescue: Pollen's own Bluetooth service, works without the voice app and without a shared Wi-Fi ----
+const R = { link: null, device: null, code: '', tools: [], wifi: null, net: null, watch: 0, repick: false };
+const TOOLS = {
+  HOTSPOT: ['Zum Reachy-Hotspot?', 'Reachy trennt das WLAN und öffnet sein eigenes Netz „reachy-mini-ap“ (Passwort „reachy-mini“). Nach einem Neustart geht er wieder ins gespeicherte WLAN.',
+    'Wechseln', 'Reachy öffnet seinen Hotspot…'],
+  WIFI_RESET: ['Alle WLANs vergessen?', 'Reachy löscht alle gespeicherten Netze samt Passwörtern und öffnet danach seinen Hotspot „reachy-mini-ap“. Ein neues WLAN richtest du dann hier ein.',
+    'Alle vergessen', 'Alle WLANs gelöscht. Reachy öffnet seinen Hotspot…'],
+  RESTART_DAEMON: ['Reachy-Dienst neu starten?', 'Startet Reachys Hauptdienst neu, ähnlich wie Aus- und Einschalten. Ein laufendes Gespräch endet.',
+    'Neu starten', 'Reachys Dienst startet neu. Das dauert etwa eine Minute.'],
+  SOFTWARE_RESET: ['Software zurücksetzen?', 'Setzt Reachys Software auf den Werkszustand zurück und löscht alle installierten Apps, auch die Sprach-App und ihre Bluetooth-Brücke. ' +
+    'WLAN, OpenAI-Schlüssel und Einstellungen bleiben. Danach die Sprach-App vom PC aus mit deploy_robot.ps1 neu installieren. Dauert einige Minuten.',
+  'Zurücksetzen', 'Reachy setzt die Software zurück. Das dauert einige Minuten; danach die Sprach-App vom PC aus neu installieren.'],
+};
+const codeKey = () => 'rv.code.' + (R.device?.id || 'demo');
+const expectOk = (reply) => { const error = pollenError(reply); if (error) throw new Error(error); return reply || 'OK'; };
+
+function rescueMsg(text, retry = false) {
+  const el = $('#rescue-msg');
+  el.textContent = text || '';
+  $('#rescue-retry-row').hidden = !retry;
+  if (text) el.scrollIntoView({ block: 'nearest' }); // the form and the tools sit further down
+}
+
+/** The device picker needs the click that called it, so it runs before anything else is awaited. */
+function pickRescue() {
+  return navigator.bluetooth.requestDevice({
+    filters: [{ services: [POLLEN_ADV] }, { namePrefix: 'Reachy' }],
+    optionalServices: [P_SVC, SVC],
+  }).catch((e) => { if (e.name !== 'NotFoundError') toast(e.message, 'bad'); return null; });
+}
+
+async function openRescue() {
+  let device = null;
+  if (!S.link?.demo) {
+    device = isBle() && S.link?.device?.gatt?.connected ? S.link.device : S.rescueDevice || await pickRescue();
+    if (!device) return;
+  }
+  $('#rescue-body').hidden = true;
+  $('#rescue-form').reset();
+  $('#rescue-scan-list').replaceChildren();
+  $('#rescue-scan-state').textContent = 'Netz in der Nähe suchen oder den Namen eintippen.';
+  $('#rescue-tools').open = false;
+  $('#dlg-rescue').showModal();
+  await rescueConnect(device);
+}
+
+async function rescueConnect(device) {
+  R.link?.close();
+  Object.assign(R, { device, code: device ? '' : 'demo', wifi: null, net: null, repick: false });
+  R.link = device ? new PollenLink(device, {
+    shared: isBle() && S.link?.device === device,
+    dropped: () => rescueMsg('Bluetooth-Verbindung getrennt.', true),
+  }) : new DemoPollen();
+  rescueMsg(`Verbinde mit ${device?.name || 'Reachy'}…`);
+  try {
+    await R.link.open();
+  } catch (e) {
+    R.repick = Boolean(e.repick);
+    if (R.repick) S.rescueDevice = null;
+    rescueMsg(e.message || 'Verbindung fehlgeschlagen.', true);
+    return;
+  }
+  if (device) S.rescueDevice = device;
+  R.tools = parseTools(await R.link.serial(() => R.link.readStatus(P_TOOLS)).catch(() => ''));
+  for (const el of $$('#rescue-tools [data-tool]')) el.hidden = R.tools.length > 0 && !R.tools.includes(el.dataset.tool);
+  rescueMsg('');
+  $('#rescue-body').hidden = false;
+  try { await rescueRefresh(Boolean(R.code || store.get(codeKey()))); } catch (e) { rescueMsg(e.message); }
+}
+
+/** Runs fn(code) right after a fresh PIN_, asking for the robot code when it is not known yet. */
+async function withCode(fn) {
+  for (;;) {
+    const code = R.code || store.get(codeKey()) || await askCode();
+    if (!code) throw new Error('Dafür braucht Reachy den Roboter-Code.');
+    try {
+      return await R.link.serial(async () => {
+        await R.link.signIn(code);
+        R.code = code;
+        if (R.device) store.set(codeKey(), code);
+        return fn(code);
+      });
+    } catch (e) {
+      if (!e.badCode) throw e;
+      R.code = '';
+      store.del(codeKey());
+      toast(e.message, 'bad');
+    }
+  }
+}
+
+async function rescueRefresh(signedIn = Boolean(R.code)) {
+  const link = R.link;
+  const net = await link.serial(() => link.readStatus(P_NET)).catch(() => '');
+  const raw = signedIn ? await withCode(() => link.ask('WIFI_STATUS')) : await link.serial(() => link.ask('WIFI_STATUS'));
+  if (link !== R.link) return null; // closed or reconnected meanwhile
+  R.net = parseNetwork(net);
+  R.wifi = parseWifi(raw);
+  renderRescue();
+  return R.wifi;
+}
+
+function renderRescue() {
+  const w = R.wifi || {}, n = R.net || {};
+  const mode = w.mode || n.mode;
+  $('#rescue-net').textContent = mode === 'busy' ? 'Wechselt gerade…' :
+    mode === 'hotspot' ? 'Eigener Hotspot „reachy-mini-ap“ (Passwort „reachy-mini“)' :
+    mode === 'wlan' ? (w.connected ? `„${w.connected}“` : 'Verbunden') :
+    mode === 'disconnected' || mode === 'offline' ? 'Nicht verbunden' : 'Unbekannt';
+  $('#rescue-ip').textContent = n.ip || '–';
+  const err = w.error === 'daemon_unreachable' ? 'Reachys Hauptdienst antwortet nicht. Unter „Weitere Werkzeuge“ den Reachy-Dienst neu starten.' :
+    w.error ? 'Letzter Fehler: ' + w.error : '';
+  $('#rescue-err').hidden = !err;
+  $('#rescue-err').textContent = err;
+
+  const li = (text) => {
+    const el = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = text;
+    el.append(name);
+    return el;
+  };
+  if (!Array.isArray(w.known)) {
+    const el = li('Mit dem Roboter-Code sichtbar.');
+    el.classList.add('muted');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Code eingeben';
+    b.addEventListener('click', () => run('', () => rescueRefresh(true)));
+    el.append(b);
+    $('#rescue-known').replaceChildren(el);
+    return;
+  }
+  const items = w.known.map((ssid) => {
+    const el = li(ssid);
+    if (w.mode === 'wlan' && ssid === w.connected) {
+      const b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = 'aktiv';
+      el.firstChild.append(b);
+    }
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.textContent = 'Vergessen';
+    del.setAttribute('aria-label', `${ssid} vergessen`);
+    del.addEventListener('click', () => rescueForget(ssid));
+    el.append(del);
+    return el;
+  });
+  if (!items.length) { const el = li('Keine gespeicherten Netze.'); el.classList.add('muted'); items.push(el); }
+  $('#rescue-known').replaceChildren(...items);
+}
+
+/** Re-reads the status every 3 s until done(wifi) or the time is up; a newer watch or closing the dialog ends it. */
+async function rescueWatch(done, seconds) {
+  const id = ++R.watch;
+  for (const end = Date.now() + seconds * 1000; Date.now() < end;) {
+    await new Promise((r) => setTimeout(r, 3000));
+    if (id !== R.watch || !R.link) return null;
+    const w = await rescueRefresh().catch(() => null); // a busy robot answers late; try again
+    if (w && done(w)) return w;
+  }
+  return null;
+}
+
+async function rescueForget(ssid) {
+  const active = R.wifi?.mode === 'wlan' && R.wifi.connected === ssid;
+  const text = `Reachy löscht „${ssid}“ samt Passwort.` +
+    (active ? ' Weil er gerade damit verbunden ist, öffnet er danach seinen Hotspot „reachy-mini-ap“.' : '');
+  if (!(await confirmDialog('Netz vergessen?', text, 'Vergessen'))) return;
+  if (await run(`„${ssid}“ vergessen.`, async () => expectOk(await withCode(() => R.link.ask('WIFI_FORGET ' + ssid))))) {
+    rescueWatch((w) => w.mode !== 'busy' && !w.known?.includes(ssid), 30);
+  }
+}
+
+async function rescueScan() {
+  const state = $('#rescue-scan-state');
+  const btn = $('#rescue-scan');
+  state.textContent = 'Suche Netze, das dauert bis zu 20 s…';
+  btn.disabled = true;
+  $('#rescue-scan-list').replaceChildren();
+  try {
+    let nets = [];
+    try { nets = JSON.parse(expectOk(await withCode(() => R.link.ask('WIFI_SCAN', 30000)))); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+    nets = Array.isArray(nets) ? nets.filter((s) => typeof s === 'string' && s) : [];
+    state.textContent = nets.length ? `${nets.length} Netze gefunden. Fehlt eins? Namen unten eintippen.` : 'Keine Netze gefunden. Namen unten eintippen.';
+    $('#rescue-scan-list').replaceChildren(...nets.map((ssid) => {
+      const l = document.createElement('label');
+      const i = document.createElement('input');
+      i.type = 'radio';
+      i.name = 'rescue-pick';
+      i.value = ssid;
+      i.addEventListener('change', () => { $('#rescue-ssid').value = ssid; $('#rescue-pass').focus(); });
+      const t = document.createElement('span');
+      t.textContent = ssid;
+      l.append(i, t);
+      return l;
+    }));
+  } catch (e) {
+    state.textContent = 'Suche fehlgeschlagen: ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
+async function rescueJoin(e) {
+  e.preventDefault();
+  const ssid = $('#rescue-ssid').value.trim();
+  const password = $('#rescue-pass').value;
+  if (R.wifi?.known?.includes(ssid) && !(await confirmDialog('Schon gespeichert',
+    `„${ssid}“ ist auf Reachy schon gespeichert; er nimmt dann das alte Passwort. Für ein neues Passwort das Netz oben zuerst vergessen.`,
+    'Trotzdem verbinden'))) return;
+  const go = $('#rescue-go');
+  go.disabled = true;
+  try {
+    expectOk(await withCode(async (code) => R.link.ask(await sealedConnect(await R.link.ask('WIFI_KEYEX', 10000), ssid, password, code))));
+    $('#rescue-pass').value = '';
+    rescueMsg(`Reachy verbindet sich mit „${ssid}“…`);
+    const w = await rescueWatch((s) => s.mode !== 'busy' && ((s.mode === 'wlan' && s.connected === ssid) || Boolean(s.error)), 90);
+    if (!w) rescueMsg(`Noch keine Rückmeldung zu „${ssid}“. Später mit „Aktualisieren“ nachsehen.`);
+    else if (w.mode === 'wlan' && w.connected === ssid) rescueMsg(`Geschafft: Reachy ist im WLAN „${ssid}“${R.net?.ip ? ` (${R.net.ip})` : ''}.`);
+    else rescueMsg(`„${ssid}“ hat nicht geklappt (${w.error}).${w.mode === 'hotspot' ? ' Reachy ist zurück in seinem Hotspot.' : ''} Passwort prüfen und erneut versuchen.`);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally { go.disabled = false; }
+}
+
+async function rescueTool(name) {
+  const [title, text, ok, done] = TOOLS[name];
+  if (!(await confirmDialog(title, text, ok))) return;
+  const buttons = $$('#rescue-tools button');
+  for (const b of buttons) b.disabled = true;
+  rescueMsg('Reachy führt den Befehl aus…');
+  try {
+    const result = await withCode(() => R.link.runScript(name));
+    if (result === 'done') rescueMsg(done);
+    else {
+      rescueMsg('Reachy hat den Befehl bekommen, aber nicht bestätigt' +
+        (result === 'dropped' ? ', und die Bluetooth-Verbindung ist abgerissen' : '') +
+        '. Er läuft vermutlich noch: in ein, zwei Minuten neu verbinden und den Status prüfen.', result === 'dropped');
+    }
+    if (result === 'done' && (name === 'HOTSPOT' || name === 'WIFI_RESET')) {
+      rescueWatch((w) => w.mode === 'hotspot', 45).then((w) => {
+        if (w) rescueMsg('Reachy ist jetzt in seinem Hotspot „reachy-mini-ap“. Ein neues WLAN kannst du gleich hier verbinden.');
+      });
+    }
+  } catch (e) {
+    rescueMsg(e.message);
+  } finally {
+    for (const b of buttons) b.disabled = false;
+  }
+}
+
 // ---- OpenAI key (sealed; Bluetooth remote only, it needs WebCrypto) ----
 async function saveKey(e) {
   if (e.submitter?.value !== 'ok') return;
@@ -1352,6 +1874,19 @@ function show(view) {
 
 function wire() {
   $('#btn-ble').addEventListener('click', () => connectBle());
+  $('#btn-rescue').addEventListener('click', openRescue);
+  $('#btn-rescue-main').addEventListener('click', openRescue);
+  $('#rescue-close').addEventListener('click', () => $('#dlg-rescue').close());
+  $('#rescue-retry').addEventListener('click', async () => {
+    if (S.link?.demo) { rescueConnect(null); return; }
+    const device = R.repick || !R.device ? await pickRescue() : R.device;
+    if (device) rescueConnect(device);
+  });
+  $('#rescue-refresh').addEventListener('click', () => run('', () => rescueRefresh()));
+  $('#rescue-scan').addEventListener('click', rescueScan);
+  $('#rescue-form').addEventListener('submit', rescueJoin);
+  for (const el of $$('#rescue-tools [data-tool]')) el.querySelector('button').addEventListener('click', () => rescueTool(el.dataset.tool));
+  $('#dlg-rescue').addEventListener('close', () => { R.watch++; R.link?.close(); R.link = null; R.code = ''; });
   for (const b of $$('nav.bottom button')) b.addEventListener('click', () => show(b.dataset.view));
 
   $('#btn-talk').addEventListener('click', async (e) => {
