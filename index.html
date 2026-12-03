@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111113">
+<title>Reachy Fernbedienung</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #111113; --card: #1a1a1d; --card2: #222226; --line: #2e2e33; --text: #f3f3f4; --muted: #a3a3ab;
+  --accent: #db5050; --accent-strong: #c3002d; --accent-ink: #ffffff; --ok: #3fcf7e; --warn: #ffb224; --bad: #ff7a70;
+  --radius: 16px; --target: 24px;
+  color-scheme: dark;
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+@media (pointer: coarse) { :root { --target: 44px; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-block-size: 100dvh; overflow-wrap: break-word; }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 1.35rem; }
+h2 { font-size: 1.05rem; }
+h3 { font-size: .95rem; margin-top: 1rem; color: var(--muted); }
+p { margin: .25rem 0 .75rem; text-wrap: pretty; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.center { text-align: center; }
+.bad { color: var(--bad); }
+.wrap-page { max-inline-size: 560px; margin-inline: auto; padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px)); }
+
+/* controls */
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-block-size: var(--target); }
+button, .btn {
+  font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px;
+  padding: .55rem 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-inline-size: var(--target);
+}
+button:hover { border-color: #45454c; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, pre:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+.primary { background: var(--accent-strong); color: var(--accent-ink); border-color: var(--accent-strong); font-weight: 650; }
+.primary:hover { border-color: var(--accent); }
+.danger { color: var(--bad); }
+.big { inline-size: 100%; padding-block: .85rem; font-size: 1.05rem; border-radius: 14px; }
+input, select, textarea {
+  font: inherit; color: var(--text); background: #141416; border: 1px solid var(--line); border-radius: 10px;
+  padding: .5rem .7rem; inline-size: 100%;
+}
+textarea { resize: vertical; min-block-size: 5rem; }
+label { display: block; margin-block: .6rem; color: var(--muted); font-size: .9rem; }
+label > input, label > select, label > textarea { margin-block-start: .3rem; color: var(--text); }
+.check { display: inline-flex; align-items: center; gap: .5rem; margin: 0; min-block-size: var(--target); }
+.check input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--accent); }
+
+input[type="range"] {
+  --track: .4rem; --thumb: 1.35rem; --fill: var(--accent); --rest: #3a3a40;
+  --min: 0; --max: 100; --val: 50;
+  --pct: calc((var(--val) - var(--min)) / (var(--max) - var(--min)) * 100%);
+  appearance: none; inline-size: 100%; block-size: 2.6rem; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--track); border-radius: 999px;
+  background: linear-gradient(to right, var(--fill) var(--pct), var(--rest) var(--pct));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%;
+  margin-block-start: calc((var(--track) - var(--thumb)) / 2); background: #fff; border: 3px solid var(--fill);
+}
+input[type="range"]::-moz-range-track { block-size: var(--track); border-radius: 999px; background: var(--rest); }
+input[type="range"]::-moz-range-progress { block-size: var(--track); border-radius: 999px; background: var(--fill); }
+input[type="range"]::-moz-range-thumb { inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%; background: #fff; border: 3px solid var(--fill); }
+input[type="range"].center-fill { --pct0: calc((0 - var(--min)) / (var(--max) - var(--min)) * 100%); }
+input[type="range"].center-fill::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--rest) min(var(--pct), var(--pct0)), var(--fill) min(var(--pct), var(--pct0)),
+    var(--fill) max(var(--pct), var(--pct0)), var(--rest) max(var(--pct), var(--pct0)));
+}
+input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
+.slider { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .75rem; margin-block: .4rem; }
+.slider label { margin: 0; }
+.slider output { font-variant-numeric: tabular-nums; color: var(--text); font-size: .9rem; }
+.slider input { grid-column: 1 / -1; }
+
+/* layout */
+.top {
+  position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-block-end: 1px solid var(--line);
+  padding-block: max(.6rem, env(safe-area-inset-top, 0px)) .6rem;
+}
+.top .wrap-page { display: flex; align-items: center; gap: .75rem; }
+.top h1 { margin: 0; font-size: 1.1rem; flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { font-size: .78rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .15rem .55rem; white-space: nowrap; }
+.pill { font-size: .82rem; font-weight: 650; border-radius: 999px; padding: .25rem .7rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; background: #2a2a2f; }
+.pill::before { content: ""; inline-size: .55rem; block-size: .55rem; border-radius: 50%; background: currentColor; }
+.tone-ok { color: var(--ok); } .tone-warn { color: var(--warn); } .tone-bad { color: var(--bad); }
+.tone-accent { color: var(--accent); } .tone-idle { color: var(--muted); }
+.pill.tone-accent { background: var(--accent-strong); color: #fff; }
+main { padding-block: 1rem calc(6rem + env(safe-area-inset-bottom, 0px)); }
+.view { display: grid; gap: .9rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-block-start: .6rem; }
+.row > .grow { flex: 1; }
+.row.end { justify-content: flex-end; }
+.note { background: #241b1c; border: 1px solid #45292c; color: #f1d7d8; border-radius: 12px; padding: .6rem .8rem; margin: 0; }
+.banner { display: grid; gap: .4rem; }
+.banner:empty { display: none; }
+.banner .note.badnote { background: #2e1417; border-color: #7a2630; color: #ffc9cc; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: 0 0 .4rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; min-inline-size: 0; }
+.hero-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.timer { text-align: end; font-variant-numeric: tabular-nums; }
+.timer strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .5rem; }
+.grid button { flex-direction: column; gap: .15rem; padding: .55rem .3rem; font-size: .8rem; color: var(--muted); min-block-size: 4.6rem; }
+.grid button .emo { font-size: 1.6rem; line-height: 1; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-block-start: .7rem; }
+.chips button { border-radius: 999px; padding: .35rem .8rem; font-size: .88rem; }
+.list { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .45rem; }
+.list li { display: flex; align-items: center; gap: .5rem; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: .45rem .6rem; flex-wrap: wrap; }
+.list .name { flex: 1; min-inline-size: 8rem; }
+.badge { font-size: .72rem; border-radius: 999px; padding: .05rem .45rem; background: #173a26; color: var(--ok); margin-inline-start: .35rem; }
+.stepper { display: inline-flex; align-items: center; gap: .25rem; }
+.stepper output { min-inline-size: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper button { padding: .2rem .5rem; }
+.scan { max-block-size: 40dvh; overflow: auto; }
+.scan label { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .45rem .55rem; border-radius: 10px; color: var(--text); background: var(--card2); border: 1px solid var(--line); }
+.scan label:has(input:checked) { border-color: var(--accent); }
+.scan input { inline-size: auto; accent-color: var(--accent); }
+.scan .sig { margin-inline-start: auto; color: var(--muted); font-size: .8rem; }
+pre#logs { max-block-size: 50dvh; overflow: auto; font: .78rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin: .6rem 0 0; color: #d6d6da; }
+details.card summary { cursor: pointer; font-weight: 650; min-block-size: var(--target); display: flex; align-items: center; }
+
+/* bottom navigation (page sections, not tabs) */
+nav.bottom {
+  position: fixed; inset: auto 0 0 0; z-index: 5; background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(10px); border-block-start: 1px solid var(--line);
+  padding: .35rem max(.5rem, env(safe-area-inset-right, 0px)) max(.35rem, env(safe-area-inset-bottom, 0px)) max(.5rem, env(safe-area-inset-left, 0px));
+}
+nav.bottom ul { list-style: none; margin: 0 auto; padding: 0; max-inline-size: 560px; display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
+nav.bottom button { position: relative; inline-size: 100%; background: none; border: 0; flex-direction: column; gap: .1rem; font-size: .75rem; color: var(--muted); padding: .35rem .2rem; }
+nav.bottom svg { inline-size: 1.4rem; block-size: 1.4rem; }
+nav.bottom button[aria-current="page"] { color: var(--accent); }
+nav.bottom button[aria-current="page"]::after { content: ""; position: absolute; inset: 0 25% auto; border-block-start: 3px solid var(--accent); border-radius: 3px; }
+
+/* connect screen */
+#connect { min-block-size: 100dvh; display: grid; align-content: center; gap: 1rem; padding-block: 2rem; }
+#connect .logo { inline-size: 4.5rem; block-size: 4.5rem; }
+#connect form { display: grid; gap: .6rem; }
+#connect-msg:empty { display: none; }
+
+/* dialogs */
+dialog {
+  color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.1rem;
+  inline-size: min(30rem, calc(100vw - 1.5rem)); max-block-size: calc(100dvh - 2rem);
+}
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(0 0 0 / .6); overflow: hidden; overscroll-behavior: contain; }
+dialog h1 { font-size: 1.15rem; }
+
+/* toasts */
+#toasts { position: fixed; inset: auto 0 calc(5.2rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: 20; }
+.toast {
+  pointer-events: auto; position: fixed; inset: auto 1rem calc(5.4rem + env(safe-area-inset-bottom, 0px)); margin: 0 auto; max-inline-size: 30rem;
+  display: flex; align-items: center; gap: .6rem; background: #2a2a30; color: var(--text); border: 1px solid #3c3c44;
+  border-radius: 14px; padding: .55rem .55rem .55rem .9rem; box-shadow: 0 8px 30px rgb(0 0 0 / .45);
+}
+.toast.bad { border-color: #6a2b2b; background: #2f1a1a; }
+.toast p { margin: 0; flex: 1; }
+.toast button { padding: .2rem .55rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { transition: opacity .2s, translate .2s, display .2s, overlay .2s; transition-behavior: allow-discrete; }
+  .toast:not(:popover-open) { opacity: 0; translate: 0 .5rem; }
+  @starting-style { .toast:popover-open { opacity: 0; translate: 0 .5rem; } }
+}
+</style>
+</head>
+<body>
+
+<section id="connect" class="wrap-page" aria-labelledby="connect-title">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
+  <div>
+    <h1 id="connect-title">Reachy Fernbedienung</h1>
+    <p class="muted">Steuert Reachy Mini mit der Sprach-App: Gespräche, Bewegungen, Lautstärke und WLAN.</p>
+  </div>
+
+  <div id="ble-start" hidden>
+    <button id="btn-ble" class="primary big" type="button">Mit Bluetooth verbinden</button>
+    <p class="muted small">Funktioniert ohne gemeinsames WLAN. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
+  </div>
+
+  <form id="pin-form" hidden>
+    <label for="pin" id="pin-label">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="current-password">
+    <button class="primary big" id="pin-go">Anmelden</button>
+    <p class="muted small" id="pin-hint"></p>
+  </form>
+
+  <p id="connect-msg" class="note" role="status"></p>
+  <p id="no-ble" class="muted small" hidden>Bluetooth braucht Chrome auf Android und die über HTTPS installierte Fernbedienung. Ohne Bluetooth: Handy ins gleiche WLAN wie Reachy (oder in den Reachy-Hotspot) und <code>http://reachy-mini.local:8042</code> öffnen.</p>
+  <p id="mac-line" class="muted small" hidden>WLAN-MAC des Roboters (für die IT): <code id="mac"></code></p>
+</section>
+
+<div id="main" hidden>
+  <header class="top">
+    <div class="wrap-page">
+      <h1 id="robot-name">Reachy Mini</h1>
+      <span class="chip" id="link-chip">–</span>
+      <span class="pill tone-idle" id="pill">…</span>
+    </div>
+  </header>
+
+  <main class="wrap-page">
+    <!-- Start -->
+    <section id="view-home" class="view" aria-labelledby="nav-home">
+      <div id="banner" class="banner" aria-live="polite"></div>
+
+      <article class="card">
+        <div class="hero-row">
+          <div>
+            <h2>Gespräch</h2>
+            <p id="talk-sub" class="muted small">Antenne antippen oder hier starten.</p>
+          </div>
+          <div id="timer" class="timer" hidden><strong id="timer-time">0:00</strong><span id="timer-cost" class="muted small"></span></div>
+        </div>
+        <div class="row">
+          <button id="btn-talk" class="primary big grow" type="button">Gespräch starten</button>
+        </div>
+        <div class="row" id="talk-extra" hidden>
+          <button id="btn-mute" type="button" aria-pressed="false" class="grow">Mikrofon stumm</button>
+        </div>
+        <p id="last-session" class="muted small"></p>
+      </article>
+
+      <article class="card" aria-labelledby="audio-title">
+        <h2 id="audio-title">Audio</h2>
+        <div class="slider"><label for="vol">Lautsprecher</label><output id="vol-out" for="vol">–</output>
+          <input type="range" id="vol" min="0" max="100" value="50"></div>
+        <div class="slider"><label for="mic">Mikrofon</label><output id="mic-out" for="mic">–</output>
+          <input type="range" id="mic" min="0" max="100" value="50"></div>
+        <div class="row"><button id="btn-test" type="button">Testton</button></div>
+      </article>
+
+      <article class="card" aria-labelledby="robot-title">
+        <h2 id="robot-title">Reachy</h2>
+        <dl class="facts">
+          <dt>Sprach-App</dt><dd id="fact-app">–</dd>
+          <dt>WLAN</dt><dd id="fact-wifi">–</dd>
+          <dt>Persona</dt><dd id="fact-persona">–</dd>
+        </dl>
+        <div class="row">
+          <button id="btn-wake" type="button">Aufwecken</button>
+          <button id="btn-sleep" type="button">Hinlegen</button>
+          <button id="btn-app" type="button" data-ble-only>Sprach-App starten</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bewegung -->
+    <section id="view-move" class="view" aria-labelledby="nav-move" hidden>
+      <p id="move-hint" class="note" hidden>Bewegungen gehen, sobald die Sprach-App läuft.</p>
+      <article class="card">
+        <h2>Ausdrücke</h2>
+        <div id="emotions" class="grid"><p class="muted small">Lädt…</p></div>
+      </article>
+      <article class="card" id="dance-card" hidden>
+        <h2>Tänze</h2>
+        <div id="dances" class="grid"></div>
+      </article>
+      <article class="card" id="pose">
+        <h2>Steuerung</h2>
+        <div class="slider"><label for="p-yaw">Kopf drehen</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-yaw" data-key="yaw" min="-120" max="120" value="0"></div>
+        <div class="slider"><label for="p-pitch">Kopf nicken</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-pitch" data-key="pitch" min="-35" max="35" value="0"></div>
+        <div class="slider"><label for="p-roll">Kopf neigen</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-roll" data-key="roll" min="-35" max="35" value="0"></div>
+        <div class="slider"><label for="p-body">Körper drehen</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-body" data-key="body_yaw" min="-160" max="160" value="0"></div>
+        <div class="slider"><label for="p-al">Antenne links</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-al" data-key="antenna_left" min="-180" max="180" value="0"></div>
+        <div class="slider"><label for="p-ar">Antenne rechts</label><output>0°</output>
+          <input type="range" class="center-fill" id="p-ar" data-key="antenna_right" min="-180" max="180" value="0"></div>
+        <div class="row">
+          <button id="btn-center" type="button" class="grow">Zentrieren</button>
+          <button id="btn-stop" type="button" class="danger grow">Stopp</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sprechen -->
+    <section id="view-talk" class="view" aria-labelledby="nav-talk" hidden>
+      <p id="steer-hint" class="note">Das geht nur während eines Gesprächs.</p>
+      <article class="card">
+        <h2>Reachy sagt wörtlich</h2>
+        <form id="say-form">
+          <label for="say-text" class="sr">Text zum Vorlesen</label>
+          <textarea id="say-text" rows="3" maxlength="400" required placeholder="Text, den Reachy genau so sagt"></textarea>
+          <div class="row">
+            <button class="primary grow" id="say-go">Sprechen</button>
+            <label class="check"><input type="checkbox" id="say-keep"> merken</label>
+          </div>
+        </form>
+        <div id="phrases" class="chips" aria-label="Schnelltexte"></div>
+      </article>
+      <article class="card">
+        <h2>Stiller Hinweis</h2>
+        <p class="muted small">Reachy bekommt die Information, sagt sie aber nicht vor. Zum Beispiel: „Gleich kommt eine Gruppe mit fünf Kindern.“ Wird wie das Gespräch an OpenAI gesendet.</p>
+        <form id="ctx-form" class="row">
+          <label for="ctx-text" class="sr">Hinweis</label>
+          <input id="ctx-text" class="grow" maxlength="400" required autocomplete="off">
+          <button id="ctx-go">Senden</button>
+        </form>
+      </article>
+    </section>
+
+    <!-- Einstellungen -->
+    <section id="view-settings" class="view" aria-labelledby="nav-settings" hidden>
+      <p id="settings-hint" class="note" hidden>Einstellungen sind erreichbar, sobald die Sprach-App läuft.</p>
+      <form id="settings-form" class="card">
+        <h2>Persona und Stimme</h2>
+        <label>Persona <select name="REACHY_PERSONA"></select></label>
+        <label>Sprache <select name="REACHY_LANGUAGE"></select></label>
+        <label>Stimme <select name="OPENAI_LIVE_VOICE"></select></label>
+        <label>Hintergrund-Modell (Bewegungen, Kamera, Websuche) <select name="OPENAI_DELEGATE_MODEL"></select></label>
+        <p class="muted small" id="delegate-note"></p>
+        <label class="check"><input type="checkbox" name="REACHY_GREETING"> Reachy begrüßt von sich aus</label>
+        <label>Zusätzliche Infos für Reachy (Ort, Anlass, Programm)
+          <textarea name="REACHY_EXTRA_INSTRUCTIONS" rows="4" maxlength="1500" placeholder="z. B. Wir sind auf der Weihnachtsfeier der Kita Sonnenschein."></textarea></label>
+        <label>Ort für Wetter und Fragen zur Umgebung (optional)
+          <input name="REACHY_CITY" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="z. B. Hamburg"></label>
+        <h3>Gespräch und Kosten</h3>
+        <label>Ende nach Stille (Sekunden) <input type="number" name="REACHY_IDLE_TIMEOUT" min="15" max="600" step="5" inputmode="numeric"></label>
+        <label>Höchstdauer pro Gespräch (Minuten) <input type="number" id="max-min" min="1" max="30" step="1" inputmode="numeric"></label>
+        <p class="muted small" id="cost-cap"></p>
+        <div class="row"><button class="primary" id="settings-save">Speichern</button><span class="muted small">Gilt ab dem nächsten Gespräch.</span></div>
+      </form>
+
+      <article class="card" id="wifi-card">
+        <h2>WLAN</h2>
+        <p id="wifi-now">–</p>
+        <p id="wifi-err" class="bad small" hidden></p>
+        <ul id="wifi-saved" class="list" aria-label="Bekannte Netze"></ul>
+        <p class="muted small">Reachy verbindet sich von selbst mit dem bekannten Netz mit der höchsten Priorität, das in Reichweite ist. Tipp: Handy-Hotspot auf Priorität 10, dann nimmt Reachy unterwegs dein Handy.</p>
+        <div class="row">
+          <button id="btn-wifi-add" class="primary" type="button">WLAN hinzufügen</button>
+          <button id="btn-hotspot" type="button">Zum Reachy-Hotspot</button>
+        </div>
+        <p class="muted small">WLAN-MAC: <code id="wifi-mac">–</code></p>
+      </article>
+
+      <article class="card">
+        <h2>OpenAI</h2>
+        <dl class="facts">
+          <dt>Schlüssel</dt><dd id="key-hint">–</dd>
+          <dt>Stimme</dt><dd id="model-live">gpt-live-1.1</dd>
+          <dt>Hintergrund</dt><dd id="model-bg">–</dd>
+        </dl>
+        <button id="btn-key" type="button" data-ble-only>Schlüssel ersetzen</button>
+        <p class="muted small" data-http-only>Den Schlüssel ersetzt du über die Bluetooth-Fernbedienung (verschlüsselt) oder mit <code>provision_openai</code> per SSH.</p>
+      </article>
+
+      <article class="card">
+        <h2>Fernbedienung</h2>
+        <div data-http-only>
+          <p class="muted small">Roboter-Code für Bluetooth: <code id="ble-code">•••••</code> <button id="btn-code" type="button">Anzeigen</button></p>
+          <form id="pin-change" class="row">
+            <label for="pin-new" class="sr">Neue PIN</label>
+            <input id="pin-new" class="grow" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="new-password" placeholder="Neue PIN (4–8 Ziffern)">
+            <button>PIN ändern</button>
+          </form>
+        </div>
+        <div class="row"><button id="btn-disconnect" type="button">Trennen</button></div>
+      </article>
+
+      <details class="card" id="logs-box">
+        <summary>Protokoll</summary>
+        <pre id="logs" tabindex="0" role="log" aria-label="Protokoll der Sprach-App"></pre>
+      </details>
+      <p class="muted small center" id="about"></p>
+    </section>
+  </main>
+
+  <nav class="bottom" aria-label="Bereiche">
+    <ul>
+      <li><button type="button" id="nav-home" data-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2 11h3v9h6v-6h2v6h6v-9h3z"/></svg>Start</button></li>
+      <li><button type="button" id="nav-move" data-view="move"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 1 5 5v2h1a3 3 0 0 1 3 3v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-6a3 3 0 0 1 3-3h1V7a5 5 0 0 1 5-5zm-3 12a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>Bewegung</button></li>
+      <li><button type="button" id="nav-talk" data-view="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>Sprechen</button></li>
+      <li><button type="button" id="nav-settings" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m19.4 13 .1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Einstellungen</button></li>
+    </ul>
+  </nav>
+</div>
+
+<div id="toasts" role="region" aria-label="Meldungen"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<dialog id="dlg-code" aria-labelledby="dlg-code-title">
+  <form method="dialog" id="code-form">
+    <h1 id="dlg-code-title">Roboter-Code</h1>
+    <p class="muted small">Die 5 Zeichen, die auch Pollens Reachy-Mini-App beim Bluetooth-Verbinden verlangt (das Ende der Seriennummer). Wer die Fernbedienung schon über WLAN nutzt, findet ihn unter Einstellungen.</p>
+    <label for="code-input" class="sr">Roboter-Code</label>
+    <input id="code-input" minlength="5" maxlength="5" required autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary">Verbinden</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-wifi" aria-labelledby="dlg-wifi-title" closedby="any">
+  <form method="dialog" id="wifi-form">
+    <h1 id="dlg-wifi-title">WLAN hinzufügen</h1>
+    <div class="row"><span class="muted small grow" id="scan-state">Suche Netze…</span><button type="button" id="btn-rescan">Neu suchen</button></div>
+    <div id="scan-list" class="list scan" role="radiogroup" aria-label="Netze in der Nähe"></div>
+    <label>Netzname (SSID) <input name="ssid" id="wifi-ssid" required maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Passwort <input name="password" id="wifi-pass" type="password" minlength="8" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label data-http-only>Andere MAC-Adresse verwenden (optional, für freigeschaltete Gäste-WLANs)
+      <input name="clone_mac" id="wifi-mac-clone" placeholder="aa:bb:cc:dd:ee:ff" autocomplete="off" pattern="([0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2}"></label>
+    <p class="muted small" id="wifi-note"></p>
+    <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="wifi-go">Verbinden</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-key" aria-labelledby="dlg-key-title" closedby="any">
+  <form method="dialog" id="key-form">
+    <h1 id="dlg-key-title">OpenAI-Schlüssel ersetzen</h1>
+    <p class="muted small">Der Schlüssel wird hier auf dem Handy mit dem Roboter-Code verschlüsselt, nur auf Reachy gespeichert und nie wieder angezeigt. Am besten ein eigener Projektschlüssel mit Ausgabenlimit.</p>
+    <label for="key-input">Projektschlüssel</label>
+    <input id="key-input" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" pattern="sk-\S{10,}">
+    <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="key-go">Speichern</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <form method="dialog">
+    <h1 id="dlg-confirm-title">Sicher?</h1>
+    <p id="dlg-confirm-text" class="muted"></p>
+    <div class="row end"><button value="" autofocus>Abbrechen</button><button value="ok" id="dlg-confirm-ok" class="danger">OK</button></div>
+  </form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#1c1c20"/>
+    <path d="M22 17 17 6M42 17l5-11" stroke="#db5050" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="12" y="17" width="40" height="32" rx="14" fill="#db5050"/>
+    <circle cx="25" cy="32" r="5.5" fill="#1c1c20"/><circle cx="39" cy="32" r="5.5" fill="#1c1c20"/>
+    <rect x="22" y="52" width="20" height="5" rx="2.5" fill="#c3002d"/>
+  </symbol>
+</svg>
+
+<script type="module">
+'use strict';
+
+// ---- protocol constants (must match ble_bridge.py, sealing.py and Pollen's daemon) ----
+const SVC = '7e2a0001-3c4d-4b8a-9f41-52e1a6c0d5b7';
+const RX = '7e2a0002-3c4d-4b8a-9f41-52e1a6c0d5b7';
+const TX = '7e2a0003-3c4d-4b8a-9f41-52e1a6c0d5b7';
+const POLLEN_ADV = '12345678-1234-5678-1234-56789abcdef3'; // what Pollen's Bluetooth service advertises
+const AUTH_INFO = 'reachy-voice-ble-v1:';
+const WIFI_INFO = 'reachy-mini-wifi-psk-v1';
+const KEY_INFO = 'reachy-voice-secret-v1';
+const FIRST = 0x80, LAST = 0x40;
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const enc = (s) => new TextEncoder().encode(s);
+const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const usd = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD' });
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } },
+};
+const detail = (data) => (data && typeof data === 'object' ? (typeof data.detail === 'string' ? data.detail : data.error) : '') || '';
+
+/* seal:start — X25519 + HKDF-SHA256 + AES-256-GCM, the scheme of Pollen's daemon and of sealing.py */
+async function seal(pub, secret, salt, info, aad) {
+  const robot = await crypto.subtle.importKey('raw', b64d(pub.pk), { name: 'X25519' }, false, []);
+  const mine = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+  const shared = await crypto.subtle.deriveBits({ name: 'X25519', public: robot }, mine.privateKey, 256);
+  const base = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc(salt), info: enc(info) },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: enc(aad) }, key, enc(secret));
+  const epk = await crypto.subtle.exportKey('raw', mine.publicKey);
+  return { kid: pub.kid, epk: b64e(epk), nonce: b64e(nonce), ct: b64e(ct) };
+}
+
+async function authMac(code, nonce) {
+  const key = await crypto.subtle.importKey('raw', enc(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc(AUTH_INFO + nonce)));
+}
+
+function frames(payload, id, size) {
+  const step = Math.max(1, size - 1);
+  const n = Math.max(1, Math.ceil(payload.length / step));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const part = payload.subarray(i * step, (i + 1) * step);
+    const f = new Uint8Array(part.length + 1);
+    f[0] = (id & 0x3f) | (i === 0 ? FIRST : 0) | (i === n - 1 ? LAST : 0);
+    f.set(part, 1);
+    out.push(f);
+  }
+  return out;
+}
+/* seal:end */
+
+class Reassembler {
+  parts = new Map();
+  feed(frame) {
+    if (!frame.length) return null;
+    const head = frame[0], id = head & 0x3f;
+    if (head & FIRST) this.parts.set(id, []);
+    const buf = this.parts.get(id);
+    if (!buf) return null;
+    buf.push(frame.slice(1));
+    if (!(head & LAST)) return null;
+    this.parts.delete(id);
+    const all = new Uint8Array(buf.reduce((n, b) => n + b.length, 0));
+    let o = 0;
+    for (const b of buf) { all.set(b, o); o += b.length; }
+    return all;
+  }
+}
+
+// ---- transports ----
+class BleLink {
+  kind = 'ble';
+  pending = new Map();
+  seq = 0;
+  mid = 0;
+  chunk = 20;
+  queue = Promise.resolve();
+  reasm = new Reassembler();
+  tag = Math.random().toString(36).slice(2, 6);
+
+  constructor(handlers) { this.h = handlers; }
+  static available() { return Boolean(navigator.bluetooth) && isSecureContext; }
+
+  pick() {
+    return navigator.bluetooth.requestDevice({
+      filters: [{ services: [POLLEN_ADV] }, { services: [SVC] }, { namePrefix: 'Reachy' }],
+      optionalServices: [SVC],
+    });
+  }
+
+  async open(device) {
+    this.device = device;
+    device.addEventListener('gattserverdisconnected', () => this.dropped(), { once: true });
+    const server = await device.gatt.connect();
+    let svc;
+    try {
+      svc = await server.getPrimaryService(SVC);
+    } catch {
+      throw new Error('Auf diesem Roboter läuft der Bluetooth-Dienst der Sprach-App nicht. Siehe Anleitung: „Bluetooth einrichten“.');
+    }
+    this.rx = await svc.getCharacteristic(RX);
+    this.tx = await svc.getCharacteristic(TX);
+    this.tx.addEventListener('characteristicvaluechanged', (e) => this.frame(e.target.value));
+    await this.tx.startNotifications();
+    const hello = await this.op('hello');
+    this.chunk = Math.max(20, Math.min((hello.mtu || 23) - 3, 509));
+    this.name = hello.name;
+    return hello;
+  }
+
+  async auth(code) {
+    const hello = await this.op('hello'); // a fresh nonce for every attempt
+    return this.op('auth', { mac: await authMac(code, hello.nonce) });
+  }
+
+  frame(dv) {
+    const raw = this.reasm.feed(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
+    if (!raw) return;
+    let msg;
+    try { msg = JSON.parse(new TextDecoder().decode(raw)); } catch { return; }
+    if (msg.ev) { this.h.event?.(msg); return; }
+    const p = this.pending.get(msg.id);
+    if (!p) return; // another phone's answer
+    this.pending.delete(msg.id);
+    clearTimeout(p.timer);
+    if (msg.ok) p.resolve(msg.data ?? {});
+    else { const err = new Error(msg.error || 'Fehler'); err.auth = msg.auth === false; p.reject(err); }
+  }
+
+  op(op, args = {}, timeout = 30000) {
+    const id = `${this.tag}${++this.seq}`;
+    const payload = enc(JSON.stringify({ id, op, ...args }));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Keine Antwort vom Roboter.')); }, timeout);
+      this.pending.set(id, { resolve, reject, timer });
+      this.mid = (this.mid + 1) & 0x3f;
+      const chunks = frames(payload, this.mid, this.chunk);
+      this.queue = this.queue
+        .then(async () => { for (const c of chunks) await this.rx.writeValueWithResponse(c); })
+        .catch((err) => { this.pending.delete(id); clearTimeout(timer); reject(err); });
+    });
+  }
+
+  async app(method, path, body) {
+    const r = await this.op('app', { method, path, body }, 35000);
+    if (r.status >= 400) throw new Error(detail(r.body) || `Fehler ${r.status}`);
+    return r.body;
+  }
+
+  dropped() {
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error('Bluetooth getrennt.')); }
+    this.pending.clear();
+    if (!this.closing) this.h.dropped?.();
+  }
+
+  close() {
+    this.closing = true;
+    if (this.device?.gatt?.connected) { this.op('bye').catch(() => {}); setTimeout(() => this.device.gatt.disconnect(), 200); }
+  }
+}
+
+class HttpLink {
+  kind = 'http';
+  constructor(handlers) { this.h = handlers; this.token = sessionStorage.getItem('rv.token') || ''; }
+  async req(method, path, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (this.token) headers['X-Token'] = this.token;
+    const r = await fetch(path, { method, headers, cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body) });
+    let data = null;
+    try { data = await r.json(); } catch { /* empty */ }
+    if (r.status === 401 && !path.startsWith('/api/login') && !path.startsWith('/api/pin/setup')) this.h.loggedOut?.();
+    if (!r.ok) throw new Error(detail(data) || `Fehler ${r.status}`);
+    return data;
+  }
+  app(method, path, body) { return this.req(method, path, body); }
+  close() { sessionStorage.removeItem('rv.token'); this.token = ''; }
+}
+
+class DemoLink {
+  kind = 'ble';
+  demo = true;
+  constructor(handlers) {
+    this.h = handlers;
+    const now = Date.now() / 1000;
+    this.state = {
+      robot: { name: 'Reachy Mini', daemon: 'running', app: 'reachy_voice', app_state: 'running' },
+      wifi: { active: 'FritzBox 7590', hotspot: false, ips: ['192.168.178.42'], busy: false, error: null,
+        saved: [{ name: 'FritzBox 7590', priority: 0, active: true }, { name: 'Handy-Hotspot', priority: 10, active: false }] },
+      voice: {
+        robot: { state: 'talking', awake: true, problems: [], last_error: null,
+          last_session: { minutes: 3.4, usd: 0.18, searches: 1, ended_by: 'goodbye', confirmed: true, ended: '17:42' },
+          session: { started_at: now - 95, muted: false, usd_per_min: 0.05,
+            usage: { live_s: 93, live_usd: 0.0775, backend_usd: 0.0012, usd: 0.0787, searches: 1, model: 'gpt-6-luna', confirmed: false } } },
+        wifi: { mac: '2c:cf:67:00:11:22' }, internet: { state: 'online' }, missing: [],
+        settings: { REACHY_PERSONA: 'santa', REACHY_LANGUAGE: 'de', OPENAI_LIVE_VOICE: '', VOICE: 'flitz', REACHY_CITY: 'Hamburg', REACHY_GREETING: true,
+          REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 600, PERSONA_LABEL: 'Weihnachtsmann',
+          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
+        audio: { volume: 70, mic: 60 }, key: { hint: '…a1b2' }, name: 'Reachy Mini', version: 'demo', now,
+      },
+    };
+  }
+  async op(op, args = {}) {
+    if (op === 'status') return this.state;
+    if (op === 'wifi.scan') return { networks: [{ ssid: 'FritzBox 7590', signal: 82, secure: true }, { ssid: 'Gast', signal: 54, secure: false }] };
+    if (op === 'logs') return { lines: [{ n: 1, t: '17:40:01', lvl: 'I', msg: 'conversation started (Weihnachtsmann, cedar)' }], last: 1 };
+    return {};
+  }
+  async app(method, path) {
+    if (path === '/api/moves') return { emotions: ['happy', 'sad', 'surprised', 'curious', 'yes', 'no', 'thinking', 'wiggle', 'laughing1', 'loving1', 'proud1', 'welcoming1'], dances: ['groovy_sway_and_roll', 'side_to_side'] };
+    if (path === '/api/options') return { personas: [{ id: 'santa', label: 'Weihnachtsmann' }, { id: 'reachy', label: 'Reachy' }], languages: [{ id: 'de', label: 'Deutsch' }, { id: 'en', label: 'English' }], voices: [{ id: 'flitz', label: 'flitz · Deutsch, männlich' }, { id: 'juni', label: 'juni · Deutsch, weiblich' }, { id: 'nuri', label: 'nuri · Deutsch, weiblich' }, { id: 'cedar', label: 'cedar · mehrsprachig' }, { id: 'marin', label: 'marin · mehrsprachig' }],
+      delegate_models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna', note: 'am günstigsten, für kurze, klare Aufgaben', usd_in: 0.1, usd_out: 0.5 },
+        { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', note: 'schnell, stark beim Sehen mit der Kamera', usd_in: 1, usd_out: 5 },
+        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', note: 'am leistungsfähigsten, am teuersten', usd_in: 2, usd_out: 10 }] };
+    return { ok: true };
+  }
+  close() {}
+}
+
+// ---- state ----
+const S = {
+  link: null, data: null, offset: 0, view: 'home', moves: null, options: null, code: '',
+  savedHttp: [], savedAt: 0, logsAfter: 0, settingsDirty: new Set(), sliding: new Set(), pollTimer: 0, reconnecting: false,
+};
+const isBle = () => S.link?.kind === 'ble';
+const voiceUp = () => Boolean(S.data?.voice);
+const voice = (method, path, body) => S.link.app(method, path, body);
+
+// ---- toasts (popover="manual", stacked in one region) ----
+function toast(text, tone = '', ms = 4000) {
+  const el = document.createElement('div');
+  el.className = `toast ${tone}`;
+  el.setAttribute('popover', 'manual');
+  el.innerHTML = '<p></p><button type="button" aria-label="Meldung schließen">✕</button>';
+  el.querySelector('p').textContent = text;
+  const box = $('#toasts');
+  while (box.children.length >= 3) box.firstElementChild.remove();
+  box.append(el);
+  const close = () => {
+    const hadFocus = el.contains(document.activeElement);
+    try { el.hidePopover(); } catch { /* gone */ }
+    setTimeout(() => { el.remove(); layoutToasts(); }, 250);
+    if (hadFocus) box.lastElementChild?.querySelector('button')?.focus();
+  };
+  el.querySelector('button').addEventListener('click', close);
+  try { el.showPopover(); } catch { /* old browser: stays in flow */ }
+  layoutToasts();
+  if (typeof document.ariaNotify === 'function') document.ariaNotify(text);
+  else $('#live').textContent = text;
+  if (tone !== 'bad') {
+    const t = setTimeout(close, ms);
+    el.addEventListener('focusin', () => clearTimeout(t));
+  }
+}
+function layoutToasts() {
+  [...$('#toasts').children].reverse().forEach((el, i) => { el.style.marginBlockEnd = `${i * 3.6}rem`; });
+}
+async function run(label, fn) {
+  try { const r = await fn(); if (label) toast(label); return r; }
+  catch (e) { toast(e.message || String(e), 'bad'); return null; }
+}
+
+function confirmDialog(title, text, ok = 'OK') {
+  const d = $('#dlg-confirm');
+  $('#dlg-confirm-title').textContent = title;
+  $('#dlg-confirm-text').textContent = text;
+  $('#dlg-confirm-ok').textContent = ok;
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((resolve) => d.addEventListener('close', () => { resolve(d.returnValue === 'ok'); d.returnValue = ''; }, { once: true }));
+}
+
+// ---- connecting ----
+async function boot() {
+  wire();
+  if (new URLSearchParams(location.search).has('demo')) {
+    S.link = new DemoLink({});
+    enter();
+    applyStatus(S.link.state, S.link.state.voice.now);
+    return;
+  }
+  let info = null;
+  try {
+    const r = await fetch('/api/info', { cache: 'no-store' });
+    if (r.ok) info = await r.json();
+  } catch { /* not served by the robot */ }
+  if (info && 'has_pin' in info) return startHttp(info);
+  if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!BleLink.available()) { $('#no-ble').hidden = false; return; }
+  $('#ble-start').hidden = false;
+  reconnectKnown();
+}
+
+function setMsg(text) { $('#connect-msg').textContent = text || ''; }
+
+async function reconnectKnown() {
+  const last = store.get('rv.device');
+  if (!last || typeof navigator.bluetooth.getDevices !== 'function') return;
+  try {
+    const device = (await navigator.bluetooth.getDevices()).find((d) => d.id === last);
+    if (device) connectBle(device, true);
+  } catch { /* permission gone */ }
+}
+
+async function connectBle(device, quiet = false) {
+  const link = new BleLink({ event: onEvent, dropped: onDropped });
+  $('#btn-ble').disabled = true;
+  setMsg(quiet ? '' : 'Verbinde…');
+  try {
+    device = device || await link.pick();
+    setMsg('Verbinde mit ' + (device.name || 'Reachy') + '…');
+    await link.open(device);
+    let code = store.get('rv.code.' + device.id) || '';
+    for (;;) {
+      if (!code) code = await askCode();
+      if (!code) throw new Error('');
+      try {
+        const r = await link.auth(code);
+        store.set('rv.code.' + device.id, code);
+        store.set('rv.device', device.id);
+        S.code = code;
+        S.link = link;
+        setMsg('');
+        enter();
+        applyStatus(r.status, Date.now() / 1000);
+        return true;
+      } catch (e) {
+        if (!e.auth) throw e;
+        store.del('rv.code.' + device.id);
+        code = '';
+        toast(e.message, 'bad');
+        if (/warten/.test(e.message)) throw e;
+      }
+    }
+  } catch (e) {
+    link.closing = true;
+    try { link.device?.gatt?.disconnect(); } catch { /* gone */ }
+    const msg = e?.name === 'NotFoundError' ? 'Kein Roboter gewählt.' : e?.message;
+    if (!quiet) setMsg(msg || '');
+    return false;
+  } finally {
+    $('#btn-ble').disabled = false;
+  }
+}
+
+function askCode() {
+  const d = $('#dlg-code');
+  $('#code-input').value = '';
+  d.returnValue = '';
+  d.showModal();
+  return new Promise((resolve) => d.addEventListener('close', () => {
+    resolve(d.returnValue === 'ok' ? $('#code-input').value.trim() : '');
+    d.returnValue = '';
+  }, { once: true }));
+}
+
+function onEvent(msg) {
+  if (msg.ev === 'status') applyStatus(msg.data, msg.now);
+  else if (msg.ev === 'logs') appendLogs(msg.lines);
+}
+
+async function onDropped() {
+  if (S.reconnecting || !S.link) return;
+  S.reconnecting = true;
+  const device = S.link.device;
+  showBanner([{ text: 'Bluetooth-Verbindung verloren, verbinde neu…', bad: true }]);
+  for (const wait of [1, 2, 4, 8, 15]) {
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    if (await connectBle(device, true)) { S.reconnecting = false; toast('Wieder verbunden.'); return; }
+  }
+  S.reconnecting = false;
+  leave('Verbindung verloren. Reachy in der Nähe und eingeschaltet?');
+}
+
+async function startHttp(info) {
+  $('#mac-line').hidden = !info.mac;
+  $('#mac').textContent = info.mac || '';
+  const link = new HttpLink({ loggedOut: () => leave('Bitte erneut anmelden.') });
+  if (link.token) {
+    try { await link.req('GET', '/api/status'); S.link = link; enter(); pollHttp(); return; } catch { link.close(); }
+  }
+  const form = $('#pin-form');
+  form.hidden = false;
+  form.dataset.mode = info.has_pin ? 'login' : 'setup';
+  $('#pin-label').textContent = info.has_pin ? 'PIN' : 'Neue PIN festlegen (4–8 Ziffern)';
+  $('#pin').autocomplete = info.has_pin ? 'current-password' : 'new-password';
+  $('#pin-go').textContent = info.has_pin ? 'Anmelden' : 'PIN festlegen';
+  $('#pin-hint').textContent = info.locked_s ? `Zu viele Versuche, bitte ${info.locked_s} s warten.` :
+    info.has_pin ? '' : 'Wer diese PIN kennt, kann Reachy im WLAN steuern.';
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const path = form.dataset.mode === 'setup' ? '/api/pin/setup' : '/api/login';
+      const r = await link.req('POST', path, { pin: $('#pin').value });
+      link.token = r.token;
+      sessionStorage.setItem('rv.token', r.token);
+      $('#pin').value = '';
+      S.link = link;
+      enter();
+      pollHttp();
+    } catch (err) { setMsg(err.message); }
+  };
+}
+
+async function pollHttp() {
+  clearTimeout(S.pollTimer);
+  if (S.link?.kind !== 'http') return;
+  try {
+    const v = await S.link.req('GET', '/api/status');
+    if (S.view === 'settings' && Date.now() - S.savedAt > 10000) {
+      S.savedAt = Date.now();
+      S.savedHttp = await S.link.req('GET', '/api/wifi/saved').catch(() => S.savedHttp);
+    }
+    const w = v.wifi || {};
+    applyStatus({
+      robot: { name: v.name, app: 'reachy_voice', app_state: 'running' },
+      wifi: { active: w.connection, hotspot: w.hotspot, ips: w.ips, saved: S.savedHttp, busy: w.switching, error: w.last_error },
+      voice: v,
+    }, v.now);
+    if ($('#logs-box').open) pullLogs();
+  } catch (e) {
+    if (S.link) showBanner([{ text: 'Reachy antwortet nicht (WLAN gewechselt?): ' + e.message, bad: true }]);
+  }
+  S.pollTimer = setTimeout(pollHttp, document.hidden ? 15000 : 3000);
+}
+
+function enter() {
+  $('#connect').hidden = true;
+  $('#main').hidden = false;
+  document.body.dataset.link = S.link.kind;
+  for (const el of $$('[data-ble-only]')) el.hidden = !isBle();
+  for (const el of $$('[data-http-only]')) el.hidden = isBle();
+  $('#link-chip').textContent = S.link.demo ? 'Vorschau' : isBle() ? 'Bluetooth' : 'WLAN';
+  renderPhrases();
+}
+
+function leave(message) {
+  clearTimeout(S.pollTimer);
+  const link = S.link;
+  S.link = null;
+  S.data = null;
+  link?.close();
+  $('#main').hidden = true;
+  $('#connect').hidden = false;
+  setMsg(message || '');
+  if (link?.kind === 'http') startHttp({ has_pin: true, mac: $('#mac').textContent });
+}
+
+// ---- status ----
+function applyStatus(data, robotNow) {
+  if (!data) return;
+  S.data = data;
+  if (robotNow) S.offset = robotNow - Date.now() / 1000;
+  render();
+}
+
+function pillFor(d) {
+  const v = d.voice;
+  if (!v) {
+    if (d.robot?.daemon === 'unreachable') return ['Daemon aus', 'bad'];
+    if (d.robot?.app === 'reachy_voice' && d.robot.app_state !== 'error') return ['App startet', 'warn'];
+    return ['App aus', 'idle'];
+  }
+  const st = v.robot?.state;
+  if (st === 'talking') return [v.robot.session?.muted ? 'Stumm' : 'Im Gespräch', 'accent'];
+  if (st === 'problem' || (v.missing || []).length) return ['Einrichtung nötig', 'bad'];
+  if (st === 'starting') return ['Startet', 'warn'];
+  if (v.robot?.awake) return ['Wach', 'ok'];
+  return ['Bereit', 'ok'];
+}
+
+function showBanner(items) {
+  const box = $('#banner');
+  box.replaceChildren(...items.map((i) => {
+    const p = document.createElement('p');
+    p.className = 'note' + (i.bad ? ' badnote' : '');
+    p.textContent = i.text;
+    if (i.action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = i.action.label;
+      b.style.marginInlineStart = '.5rem';
+      b.addEventListener('click', i.action.run);
+      p.append(' ', b);
+    }
+    return p;
+  }));
+}
+
+function setSlider(input, value) {
+  if (value === null || value === undefined || S.sliding.has(input.id)) return;
+  input.value = value;
+  syncRange(input);
+}
+function syncRange(input) {
+  input.style.setProperty('--min', input.min || 0);
+  input.style.setProperty('--max', input.max || 100);
+  input.style.setProperty('--val', input.value);
+  const out = input.parentElement.querySelector('output');
+  if (out) out.textContent = input.dataset.key ? `${input.value}°` : input.value;
+}
+
+function render() {
+  const d = S.data;
+  if (!d) return;
+  const v = d.voice;
+  const r = v?.robot || {};
+  $('#robot-name').textContent = d.robot?.name || v?.name || 'Reachy Mini';
+  const [label, tone] = pillFor(d);
+  const pill = $('#pill');
+  pill.textContent = label;
+  pill.className = 'pill tone-' + tone;
+
+  // banner: what needs attention
+  const notes = [];
+  for (const m of v?.missing || []) notes.push({ text: m, bad: true });
+  if (v?.internet?.state === 'portal') {
+    notes.push({ text: 'Das WLAN verlangt eine Anmeldung im Browser.', action: isBle() ? null : { label: 'Anmeldeseite', run: openPortal } });
+  } else if (v?.internet?.state === 'offline') notes.push({ text: 'Reachy hat kein Internet.', bad: true });
+  if (r.last_error) notes.push({ text: 'Letzter Fehler: ' + r.last_error, bad: true });
+  if (!v && isBle()) notes.push({ text: d.robot?.daemon === 'unreachable' ? 'Der Reachy-Daemon antwortet nicht.' : 'Die Sprach-App läuft nicht. Starten unter „Reachy“ oder durch Antippen einer Antenne nach dem Aufwecken.' });
+  if (!S.reconnecting) showBanner(notes);
+
+  // conversation
+  const talking = r.state === 'talking';
+  const btn = $('#btn-talk');
+  if (!v) { btn.textContent = 'Sprach-App starten'; btn.disabled = !isBle(); btn.dataset.action = 'app'; }
+  else { btn.textContent = talking ? 'Gespräch beenden' : 'Gespräch starten'; btn.disabled = r.state === 'starting'; btn.dataset.action = talking ? 'stop' : 'start'; }
+  btn.classList.toggle('primary', !talking);
+  btn.classList.toggle('danger', talking);
+  $('#talk-extra').hidden = !talking;
+  const muted = Boolean(r.session?.muted);
+  $('#btn-mute').setAttribute('aria-pressed', String(muted));
+  $('#btn-mute').textContent = muted ? 'Mikrofon wieder an' : 'Mikrofon stumm';
+  $('#talk-sub').textContent = talking ? 'Reachy hört zu und antwortet.' : v ? 'Antenne antippen oder hier starten.' : 'Die Sprach-App ist aus.';
+  $('#timer').hidden = !talking;
+  const ls = r.last_session;
+  $('#last-session').textContent = ls ? lastSessionText(ls) : '';
+  tick();
+
+  // audio
+  const audio = v?.audio || d.robot?.audio || {};
+  setSlider($('#vol'), audio.volume);
+  setSlider($('#mic'), audio.mic);
+  if (audio.volume == null) $('#vol-out').textContent = '–';
+  if (audio.mic == null) $('#mic-out').textContent = '–';
+  $('#btn-test').disabled = !v || talking;
+
+  // robot facts
+  $('#fact-app').textContent = v ? `läuft (${v.version || '?'})` : d.robot?.app ? `${d.robot.app}: ${d.robot.app_state}` : 'aus';
+  const w = d.wifi || {};
+  $('#fact-wifi').textContent = w.hotspot ? 'Reachy-Hotspot' : w.active ? `${w.active}${w.ips?.length ? ' · ' + w.ips[0] : ''}` : 'nicht verbunden';
+  $('#fact-persona').textContent = v?.settings ? `${v.settings.PERSONA_LABEL} · Stimme ${v.settings.VOICE || v.settings.OPENAI_LIVE_VOICE}` : '–';
+  const appBtn = $('#btn-app');
+  appBtn.textContent = v ? 'Sprach-App stoppen' : 'Sprach-App starten';
+  appBtn.dataset.action = v ? 'stop' : 'start';
+
+  // move / talk / settings availability
+  $('#move-hint').hidden = Boolean(v);
+  for (const el of $$('#view-move button, #view-move input')) el.disabled = !v;
+  $('#steer-hint').hidden = talking;
+  for (const el of $$('#view-talk button, #view-talk textarea, #view-talk input')) el.disabled = !talking;
+  $('#settings-hint').hidden = Boolean(v);
+  for (const el of $$('#settings-form select, #settings-form input, #settings-form textarea, #settings-form button')) el.disabled = !v;
+  if (v?.settings) fillSettings(v.settings);
+  renderWifi(d.wifi || {}, v);
+  $('#key-hint').textContent = v ? (v.key?.hint ? `gespeichert (${v.key.hint})` : 'fehlt') : '–';
+  $('#model-live').textContent = v?.settings?.OPENAI_LIVE_MODEL || 'gpt-live-1.1';
+  $('#model-bg').textContent = modelLabel(v?.settings?.OPENAI_DELEGATE_MODEL);
+  $('#btn-key').disabled = !v || !crypto.subtle;
+  $('#about').textContent = `Sprach-App ${v?.version || '–'} · ${isBle() ? 'Bluetooth' : 'WLAN'}`;
+  if (S.view === 'move' && v && !S.moves) loadMoves();
+}
+
+function tick() {
+  const s = S.data?.voice?.robot?.session;
+  if (!s?.started_at || S.data.voice.robot.state !== 'talking') return;
+  const secs = Math.max(0, Date.now() / 1000 + S.offset - s.started_at);
+  $('#timer-time').textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+  // OpenAI's billed seconds and the background model's tokens, once reported; until then the clock.
+  const u = s.usage;
+  const cost = u?.live_s ? u.usd : (secs / 60) * (s.usd_per_min || 0.05);
+  $('#timer-cost').textContent = '≈ ' + usd.format(cost) + (u?.searches ? ` · ${u.searches} ${u.searches === 1 ? 'Websuche' : 'Websuchen'}` : '');
+}
+const ENDED_BY = { goodbye: 'Verabschiedung', idle: 'Stille', stopped: 'gestoppt', time_limit: 'Höchstdauer',
+  expired: 'Zeitlimit von OpenAI', content: 'vom OpenAI-Sicherheitsfilter beendet', connection_lost: 'Verbindung verloren',
+  remote_hangup: 'von OpenAI beendet', close_requested: 'beendet', provider: 'Verbindung beendet' };
+function lastSessionText(ls) {
+  const parts = [`${String(ls.minutes).replace('.', ',')} min`, `≈ ${usd.format(ls.usd)}`];
+  if (ls.searches) parts.push(`${ls.searches} ${ls.searches === 1 ? 'Websuche' : 'Websuchen'}`);
+  if (ls.ended_by) parts.push(`Ende: ${ENDED_BY[ls.ended_by] || ls.ended_by}`);
+  return `Letztes Gespräch: ${parts.join(' · ')} (bis ${ls.ended})`;
+}
+
+// ---- settings ----
+function fillSettings(st) {
+  const f = $('#settings-form');
+  if (S.options && !f.dataset.filled) {
+    fillSelect(f.REACHY_PERSONA, S.options.personas.map((p) => [p.id, p.label]));
+    fillSelect(f.REACHY_LANGUAGE, S.options.languages.map((l) => [l.id, l.label]));
+    fillSelect(f.OPENAI_LIVE_VOICE, [['', 'Passend zu Persona und Sprache'],
+      ...S.options.voices.map((x) => (typeof x === 'string' ? [x, x] : [x.id, x.label]))]);
+    fillSelect(f.OPENAI_DELEGATE_MODEL, (S.options.delegate_models || []).map((m) => [m.id, m.label]));
+    f.dataset.filled = '1';
+  } else if (!S.options) { loadOptions(); return; }
+  const set = (name, value) => { if (!S.settingsDirty.has(name) && document.activeElement !== f[name]) f[name].value = value ?? ''; };
+  set('REACHY_PERSONA', st.REACHY_PERSONA);
+  set('REACHY_LANGUAGE', st.REACHY_LANGUAGE);
+  set('OPENAI_LIVE_VOICE', st.OPENAI_LIVE_VOICE);
+  set('OPENAI_DELEGATE_MODEL', st.OPENAI_DELEGATE_MODEL);
+  set('REACHY_EXTRA_INSTRUCTIONS', st.REACHY_EXTRA_INSTRUCTIONS);
+  set('REACHY_CITY', st.REACHY_CITY);
+  set('REACHY_IDLE_TIMEOUT', Math.round(st.REACHY_IDLE_TIMEOUT || 60));
+  if (!S.settingsDirty.has('REACHY_GREETING')) f.REACHY_GREETING.checked = Boolean(st.REACHY_GREETING);
+  if (!S.settingsDirty.has('REACHY_MAX_SESSION') && document.activeElement !== $('#max-min')) $('#max-min').value = Math.round((st.REACHY_MAX_SESSION || 600) / 60);
+  costCap();
+}
+function fillSelect(sel, pairs) {
+  sel.replaceChildren(...pairs.map(([value, text]) => new Option(text, value)));
+}
+async function loadOptions() {
+  if (S.loadingOptions) return;
+  S.loadingOptions = true;
+  try { S.options = await voice('GET', '/api/options'); render(); } catch { /* app not up yet */ } finally { S.loadingOptions = false; }
+}
+function costCap() {
+  const min = Number($('#max-min').value) || 10;
+  $('#cost-cap').textContent = `Ein Gespräch endet spätestens nach ${min} min, das sind höchstens ≈ ${usd.format(min * 0.05)} Sprachzeit (0,05 $ pro Minute), plus Hintergrund-Modell und Websuchen (meist wenige Cent).`;
+  const m = (S.options?.delegate_models || []).find((x) => x.id === $('#settings-form').OPENAI_DELEGATE_MODEL.value);
+  $('#delegate-note').textContent = m ? `${m.note[0].toUpperCase()}${m.note.slice(1)}. ${usd.format(m.usd_in)} / ${usd.format(m.usd_out)} pro Million Tokens (Eingabe/Ausgabe).` : '';
+}
+const modelLabel = (id) => (S.options?.delegate_models || []).find((m) => m.id === id)?.label || id || '–';
+
+// ---- Wi-Fi ----
+function renderWifi(w, v) {
+  $('#wifi-now').textContent = w.busy ? 'Wechsle das WLAN…' : w.hotspot ? 'Reachy macht gerade seinen eigenen Hotspot auf.' :
+    w.active ? `Verbunden mit ${w.active}${w.ips?.length ? ' · ' + w.ips.join(', ') : ''}` : 'Nicht verbunden.';
+  const err = $('#wifi-err');
+  err.hidden = !w.error;
+  err.textContent = w.error ? 'Letzter Versuch: ' + w.error : '';
+  $('#wifi-mac').textContent = v?.wifi?.mac || '–';
+  const list = $('#wifi-saved');
+  const items = (w.saved || []).map((n) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = n.name;
+    if (n.active) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'aktiv'; name.append(b); }
+    const step = document.createElement('span');
+    step.className = 'stepper';
+    step.innerHTML = '<button type="button" aria-label="Priorität senken">−</button><output></output><button type="button" aria-label="Priorität erhöhen">+</button>';
+    step.querySelector('output').textContent = n.priority;
+    step.title = 'Priorität';
+    const [down, up] = step.querySelectorAll('button');
+    down.addEventListener('click', () => setPriority(n.name, n.priority - 1));
+    up.addEventListener('click', () => setPriority(n.name, n.priority + 1));
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.textContent = 'Verbinden';
+    go.disabled = n.active || w.busy;
+    go.addEventListener('click', () => wifiUp(n.name));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.setAttribute('aria-label', `${n.name} vergessen`);
+    del.textContent = '✕';
+    del.addEventListener('click', () => wifiForget(n.name));
+    li.append(name, step, go, del);
+    return li;
+  });
+  if (!items.length) { const li = document.createElement('li'); li.textContent = 'Noch keine bekannten Netze.'; li.className = 'muted'; items.push(li); }
+  list.replaceChildren(...items);
+}
+
+function robotOp(op, args, http) {
+  return isBle() ? S.link.op(op, args) : voice(http[0], http[1], http[2]);
+}
+const refreshSoon = () => { S.savedAt = 0; if (S.link?.kind === 'http') setTimeout(pollHttp, 600); };
+
+async function setPriority(name, priority) {
+  priority = Math.max(-100, Math.min(100, priority));
+  await run('', () => robotOp('wifi.priority', { name, priority }, ['POST', '/api/wifi/priority', { name, priority }]));
+  refreshSoon();
+}
+async function wifiUp(name) {
+  if (!isBle() && !(await confirmDialog('WLAN wechseln?', `Reachy wechselt zu „${name}“. Diese Seite verliert dabei die Verbindung, wenn dein Handy nicht im selben Netz ist.`, 'Wechseln'))) return;
+  await run(`Reachy wechselt zu „${name}“…`, () => robotOp('wifi.up', { name }, ['POST', '/api/wifi/up', { name }]));
+  refreshSoon();
+}
+async function wifiForget(name) {
+  if (!(await confirmDialog('Netz vergessen?', `Reachy löscht „${name}“ samt Passwort.`, 'Vergessen'))) return;
+  await run(`„${name}“ vergessen.`, () => robotOp('wifi.forget', { name }, ['POST', '/api/wifi/forget', { name }]));
+  refreshSoon();
+}
+
+async function openWifiDialog() {
+  const d = $('#dlg-wifi');
+  $('#wifi-form').reset();
+  $('#wifi-note').textContent = isBle() ? 'Das Passwort wird auf dem Handy verschlüsselt; die Fernbedienung bleibt per Bluetooth verbunden.' :
+    'Achtung: Reachy verlässt danach dieses Netz. Öffne die Fernbedienung dann im neuen WLAN unter http://reachy-mini.local:8042.';
+  d.showModal();
+  scan();
+}
+async function scan() {
+  $('#scan-state').textContent = 'Suche Netze…';
+  $('#scan-list').replaceChildren();
+  try {
+    const nets = isBle() ? (await S.link.op('wifi.scan', {}, 40000)).networks : await voice('GET', '/api/wifi/scan');
+    $('#scan-state').textContent = nets.length ? `${nets.length} Netze in der Nähe` : 'Keine Netze gefunden.';
+    $('#scan-list').replaceChildren(...nets.map((n) => {
+      const l = document.createElement('label');
+      const i = document.createElement('input');
+      i.type = 'radio';
+      i.name = 'pick';
+      i.value = n.ssid;
+      i.addEventListener('change', () => { $('#wifi-ssid').value = n.ssid; $('#wifi-pass').required = n.secure; $('#wifi-pass').focus(); });
+      const t = document.createElement('span');
+      t.textContent = (n.secure ? '🔒 ' : '') + n.ssid;
+      const s = document.createElement('span');
+      s.className = 'sig';
+      s.textContent = n.signal + ' %';
+      l.append(i, t, s);
+      return l;
+    }));
+  } catch (e) { $('#scan-state').textContent = 'Suche fehlgeschlagen: ' + e.message; }
+}
+async function wifiConnect(e) {
+  if (e.submitter?.value !== 'ok') return;
+  e.preventDefault();
+  const ssid = $('#wifi-ssid').value.trim();
+  const password = $('#wifi-pass').value;
+  const go = $('#wifi-go');
+  go.disabled = true;
+  try {
+    if (isBle()) {
+      if (password) {
+        const pub = await S.link.op('wifi.keyex');
+        await S.link.op('wifi.connect', { ssid, sealed: await seal(pub, password, S.code, WIFI_INFO, ssid) });
+      } else {
+        await S.link.op('wifi.connect', { ssid });
+      }
+    } else {
+      // Plain HTTP only inside the robot's own Wi-Fi or hotspot (see the guide); the remote over Bluetooth seals it.
+      await voice('POST', '/api/wifi/connect', { ssid, password, clone_mac: $('#wifi-mac-clone').value.trim() });
+    }
+    $('#wifi-pass').value = '';
+    $('#dlg-wifi').close();
+    toast(`Reachy verbindet sich mit „${ssid}“…`);
+    refreshSoon();
+  } catch (err) {
+    toast(/decrypt/.test(err.message) ? 'Der Roboter konnte das Passwort nicht entschlüsseln (Roboter-Code falsch?).' : err.message, 'bad');
+  } finally { go.disabled = false; }
+}
+
+// ---- OpenAI key (sealed; Bluetooth remote only, it needs WebCrypto) ----
+async function saveKey(e) {
+  if (e.submitter?.value !== 'ok') return;
+  e.preventDefault();
+  const input = $('#key-input');
+  const key = input.value.trim();
+  $('#key-go').disabled = true;
+  try {
+    const pub = await voice('GET', '/api/keyex');
+    const r = await voice('POST', '/api/openai/key', { sealed: await seal(pub, key, S.code, KEY_INFO, 'openai_key') });
+    input.value = '';
+    $('#dlg-key').close();
+    toast(`Schlüssel gespeichert (${r.hint}).`);
+  } catch (err) { toast(err.message, 'bad'); } finally { $('#key-go').disabled = false; }
+}
+
+// ---- moves ----
+const EMO = {
+  yes: ['👍', 'Ja'], no: ['👎', 'Nein'], happy: ['😊', 'Fröhlich'], curious: ['🧐', 'Neugierig'], surprised: ['😮', 'Überrascht'],
+  sad: ['😢', 'Traurig'], thinking: ['🤔', 'Nachdenken'], wiggle: ['🕺', 'Wackeln'], amazed: ['🤩', 'Staunen'], anxiety: ['😰', 'Nervös'],
+  attentive: ['👀', 'Aufmerksam'], boredom: ['🥱', 'Gelangweilt'], cheerful: ['😄', 'Heiter'], confused: ['😕', 'Verwirrt'],
+  disgusted: ['🤢', 'Igitt'], downcast: ['😞', 'Bedrückt'], dying: ['😵', 'Umkippen'], electric: ['⚡', 'Elektrisiert'],
+  enthusiastic: ['🥳', 'Begeistert'], exhausted: ['😩', 'Erschöpft'], fear: ['😨', 'Angst'], frustrated: ['😤', 'Frustriert'],
+  furious: ['😡', 'Wütend'], grateful: ['🙏', 'Dankbar'], helpful: ['🤝', 'Hilfsbereit'], inquiring: ['❓', 'Fragend'],
+  irritated: ['😒', 'Genervt'], laughing: ['😂', 'Lachen'], lonely: ['🥺', 'Einsam'], lost: ['😶', 'Verloren'], loving: ['🥰', 'Liebevoll'],
+  oops: ['🙊', 'Hoppla'], proud: ['😎', 'Stolz'], rage: ['🤬', 'Rasend'], relief: ['😌', 'Erleichtert'], reprimand: ['☝️', 'Tadeln'],
+  resigned: ['😔', 'Resigniert'], scared: ['😱', 'Erschrocken'], serenity: ['🧘', 'Gelassen'], shy: ['😳', 'Schüchtern'],
+  sleep: ['😴', 'Schlafen'], success: ['🏆', 'Erfolg'], thoughtful: ['💭', 'Grübeln'], tired: ['😪', 'Müde'], uncertain: ['🤷', 'Unsicher'],
+  uncomfortable: ['😬', 'Unwohl'], welcoming: ['👋', 'Willkommen'], dance: ['💃', 'Tanz'],
+};
+function moveButton(kind, name) {
+  const base = name.replace(/\d+$/, '');
+  const [emoji, label] = EMO[base] || [kind === 'dance' ? '💃' : '🤖', name.replace(/_/g, ' ')];
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = '<span class="emo" aria-hidden="true"></span><span></span>';
+  b.firstChild.textContent = emoji;
+  b.lastChild.textContent = /\d$/.test(name) && EMO[base] ? `${label} ${name.match(/\d+$/)[0]}` : label;
+  b.title = name;
+  b.addEventListener('click', () => run('', () => voice('POST', '/api/move', { kind, name })));
+  return b;
+}
+async function loadMoves() {
+  if (S.loadingMoves) return;
+  S.loadingMoves = true;
+  try {
+    S.moves = await voice('GET', '/api/moves');
+    $('#emotions').replaceChildren(...S.moves.emotions.map((n) => moveButton('emotion', n)));
+    $('#dances').replaceChildren(...S.moves.dances.map((n) => moveButton('dance', n)));
+    $('#dance-card').hidden = !S.moves.dances.length;
+  } catch (e) { $('#emotions').textContent = 'Konnte Bewegungen nicht laden: ' + e.message; }
+  finally { S.loadingMoves = false; }
+}
+
+let poseBusy = false, posePending = false;
+function sendPose() {
+  if (poseBusy) { posePending = true; return; }
+  poseBusy = true;
+  const body = Object.fromEntries($$('#pose input[type=range]').map((i) => [i.dataset.key, Number(i.value)]));
+  voice('POST', '/api/pose', body).catch((e) => toast(e.message, 'bad')).finally(() => {
+    poseBusy = false;
+    if (posePending) { posePending = false; setTimeout(sendPose, isBle() ? 120 : 60); }
+  });
+}
+
+// ---- quick phrases ----
+const DEFAULT_PHRASES = ['Hallo! Schön, dass du da bist.', 'Wie heißt du?', 'Magst du mir etwas erzählen?', 'Bis bald, mach’s gut!'];
+function phrases() {
+  try { return JSON.parse(store.get('rv.phrases')) || DEFAULT_PHRASES; } catch { return DEFAULT_PHRASES; }
+}
+function renderPhrases() {
+  $('#phrases').replaceChildren(...phrases().map((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p;
+    b.title = 'Antippen: sprechen. Lange drücken: löschen.';
+    b.addEventListener('click', () => say(p));
+    b.addEventListener('contextmenu', async (e) => {
+      e.preventDefault();
+      if (await confirmDialog('Schnelltext löschen?', p, 'Löschen')) {
+        const list = phrases();
+        list.splice(i, 1);
+        store.set('rv.phrases', JSON.stringify(list));
+        renderPhrases();
+      }
+    });
+    return b;
+  }));
+  const talking = S.data?.voice?.robot?.state === 'talking';
+  for (const b of $$('#phrases button')) b.disabled = !talking;
+}
+async function say(text) {
+  await run('Reachy spricht…', () => voice('POST', '/api/conversation/say', { text }));
+}
+
+// ---- logs ----
+function appendLogs(lines) {
+  if (!lines?.length) return;
+  const pre = $('#logs');
+  const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
+  const fresh = lines.filter((l) => l.n > S.logsAfter);
+  if (!fresh.length) return;
+  S.logsAfter = fresh.at(-1).n;
+  pre.textContent += fresh.map((l) => `${l.t} ${l.lvl} ${l.msg}`).join('\n') + '\n';
+  if (pre.textContent.length > 60000) pre.textContent = pre.textContent.slice(-40000);
+  if (atEnd) pre.scrollTop = pre.scrollHeight;
+}
+async function pullLogs() {
+  try { const r = await voice('GET', `/api/logs?after=${S.logsAfter}`); appendLogs(r.lines); } catch { /* app down */ }
+}
+
+async function openPortal() {
+  const r = await run('', () => voice('POST', '/api/portal/start'));
+  if (r) {
+    toast(`Stelle am Handy den Proxy ${location.hostname}:${r.port} ein und öffne dann eine beliebige Webseite (${Math.round(r.remaining_s / 60)} min).`, '', 15000);
+  }
+}
+
+// ---- wiring ----
+function show(view) {
+  S.view = view;
+  for (const b of $$('nav.bottom button')) { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  for (const s of $$('main .view')) s.hidden = s.id !== 'view-' + view;
+  window.scrollTo({ top: 0 });
+  if (view === 'move' && voiceUp() && !S.moves) loadMoves();
+  if (view === 'settings') { S.savedAt = 0; if (S.link?.kind === 'http') pollHttp(); if (!S.options && voiceUp()) loadOptions(); }
+}
+
+function wire() {
+  $('#btn-ble').addEventListener('click', () => connectBle());
+  for (const b of $$('nav.bottom button')) b.addEventListener('click', () => show(b.dataset.view));
+
+  $('#btn-talk').addEventListener('click', async (e) => {
+    const action = e.currentTarget.dataset.action;
+    if (action === 'app') await run('Sprach-App startet…', () => S.link.op('app.start', {}, 40000));
+    else if (action === 'stop') await run('Gespräch wird beendet.', () => voice('POST', '/api/conversation/stop'));
+    else await run('Gespräch startet…', () => voice('POST', '/api/conversation/start'));
+  });
+  $('#btn-mute').addEventListener('click', (e) => {
+    const muted = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    run(muted ? 'Mikrofon stumm.' : 'Mikrofon an.', () => voice('POST', '/api/conversation/mute', { muted }));
+  });
+  $('#btn-test').addEventListener('click', () => run('', () => voice('POST', '/api/audio/test')));
+  $('#btn-wake').addEventListener('click', () => run('Reachy wacht auf.', () => robotOp('robot.wake', {}, ['POST', '/api/robot/wake'])));
+  $('#btn-sleep').addEventListener('click', () => run('Reachy legt sich hin.', () => robotOp('robot.sleep', {}, ['POST', '/api/robot/sleep'])));
+  $('#btn-app').addEventListener('click', async (e) => {
+    if (e.currentTarget.dataset.action === 'stop') {
+      if (!(await confirmDialog('Sprach-App stoppen?', 'Reachy hört dann nicht mehr zu, bis die App wieder gestartet wird.', 'Stoppen'))) return;
+      run('Sprach-App wird gestoppt.', () => S.link.op('app.stop', {}, 40000));
+    } else run('Sprach-App startet…', () => S.link.op('app.start', {}, 40000));
+  });
+
+  for (const id of ['vol', 'mic']) {
+    const input = $('#' + id);
+    syncRange(input);
+    input.addEventListener('input', () => { S.sliding.add(id); syncRange(input); });
+    input.addEventListener('change', async () => {
+      const body = id === 'vol' ? { volume: Number(input.value) } : { mic: Number(input.value) };
+      await run('', () => robotOp('audio.set', body, ['POST', '/api/audio', body]));
+      setTimeout(() => S.sliding.delete(id), 1500);
+    });
+  }
+
+  for (const input of $$('#pose input[type=range]')) {
+    syncRange(input);
+    input.addEventListener('input', () => { syncRange(input); sendPose(); });
+  }
+  $('#btn-center').addEventListener('click', () => {
+    for (const input of $$('#pose input[type=range]')) { input.value = 0; syncRange(input); }
+    sendPose();
+  });
+  $('#btn-stop').addEventListener('click', () => run('Bewegung gestoppt.', () => voice('POST', '/api/robot/stop')));
+
+  $('#say-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#say-text').value.trim();
+    if (!text) return;
+    await say(text);
+    if ($('#say-keep').checked) {
+      const list = phrases().filter((p) => p !== text);
+      list.push(text);
+      store.set('rv.phrases', JSON.stringify(list.slice(-12)));
+      renderPhrases();
+    }
+    $('#say-text').value = '';
+  });
+  $('#ctx-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#ctx-text').value.trim();
+    if (text && await run('Hinweis gesendet.', () => voice('POST', '/api/conversation/context', { text }))) $('#ctx-text').value = '';
+  });
+
+  const f = $('#settings-form');
+  f.addEventListener('input', (e) => { S.settingsDirty.add(e.target.name || (e.target.id === 'max-min' ? 'REACHY_MAX_SESSION' : '')); costCap(); });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const values = {};
+    for (const name of S.settingsDirty) {
+      if (!name) continue;
+      if (name === 'REACHY_MAX_SESSION') values[name] = String(Math.round(Number($('#max-min').value) * 60));
+      else if (name === 'REACHY_GREETING') values[name] = f.REACHY_GREETING.checked;
+      else values[name] = f[name].value;
+    }
+    if (!Object.keys(values).length) { toast('Nichts geändert.'); return; }
+    const r = await run('Gespeichert. Gilt ab dem nächsten Gespräch.', () => voice('POST', '/api/settings', { values }));
+    if (r) {
+      S.settingsDirty.clear();
+      if (S.data?.voice) { S.data.voice.settings = r.settings; S.data.voice.missing = r.missing; render(); }
+    }
+  });
+
+  $('#btn-wifi-add').addEventListener('click', openWifiDialog);
+  $('#btn-rescan').addEventListener('click', scan);
+  $('#wifi-form').addEventListener('submit', wifiConnect);
+  $('#btn-hotspot').addEventListener('click', async () => {
+    if (!(await confirmDialog('Zum Reachy-Hotspot?', 'Reachy verlässt das aktuelle WLAN und öffnet sein eigenes Netz „reachy-mini-ap“.', 'Wechseln'))) return;
+    run('Reachy öffnet seinen Hotspot…', () => robotOp('wifi.hotspot', {}, ['POST', '/api/wifi/hotspot']));
+  });
+  $('#btn-key').addEventListener('click', () => { $('#key-input').value = ''; $('#dlg-key').showModal(); });
+  $('#key-form').addEventListener('submit', saveKey);
+  $('#btn-code').addEventListener('click', async () => {
+    const r = await run('', () => voice('GET', '/api/bluetooth'));
+    if (r) $('#ble-code').textContent = r.code;
+  });
+  $('#pin-change').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await run('PIN geändert.', () => voice('POST', '/api/pin/change', { pin: $('#pin-new').value }))) $('#pin-new').value = '';
+  });
+  $('#btn-disconnect').addEventListener('click', () => leave(''));
+  $('#logs-box').addEventListener('toggle', async (e) => {
+    if (!S.link) return;
+    if (isBle()) {
+      const r = await S.link.op('logs', { on: e.target.open }).catch(() => null);
+      if (r && e.target.open) appendLogs(r.lines);
+    } else if (e.target.open) pullLogs();
+  });
+
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.link?.kind === 'http') pollHttp(); });
+}
+
+boot();
+</script>
+</body>
+</html>
