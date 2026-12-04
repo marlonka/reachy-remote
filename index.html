@@ -1245,7 +1245,9 @@ async function connectBle(device, quiet = false) {
       pickAll = false;
     }
     setMsg('Verbinde mit ' + (device.name || 'Reachy') + '…');
-    await link.open(device);
+    // A remembered Reachy that is off, out of range or still holding the last connection can keep Chrome
+    // connecting for a long time, with the button disabled: give up and let a tap start afresh.
+    await (quiet ? within(link.open(device), 15000) : link.open(device));
     let code = store.get('rv.code.' + device.id) || '';
     for (;;) {
       if (!code) code = await askCode();
@@ -1276,7 +1278,7 @@ async function connectBle(device, quiet = false) {
     }
     // Chrome's own errors (DOMException) are English: say that they come from Bluetooth.
     const msg = e?.picker ? pickProblem(e) : e instanceof DOMException ? `Bluetooth: ${e.message}` : e?.message;
-    if (!quiet) setMsg(msg || '');
+    setMsg(quiet ? 'Automatisch verbinden hat nicht geklappt. Tippe auf „Mit Bluetooth verbinden“.' : msg || '');
     return false;
   } finally {
     $('#btn-ble').disabled = false;
