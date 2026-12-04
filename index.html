@@ -239,7 +239,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
   <div id="ble-start" hidden>
     <button id="btn-ble" class="primary big" type="button">Mit Bluetooth verbinden</button>
-    <p class="muted small">Reachy vorher einschalten: kleiner Knopf hinten am Fuß, dann ein bis zwei Minuten warten. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
+    <p class="muted small">Reachy vorher einschalten: kleiner Knopf hinten am Fuß, dann ein bis zwei Minuten warten. Er startet schlafend, der Kopf bleibt unten. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
     <button id="btn-rescue" class="big" type="button">WLAN wechseln</button>
     <p class="muted small">Reachy an einem neuen Ort ins WLAN bringen: Netz antippen, Passwort eingeben, fertig. Klappt auch, wenn die Sprach-App nicht läuft.</p>
   </div>
@@ -276,7 +276,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
         <div class="hero-row">
           <div>
             <h2>Gespräch</h2>
-            <p id="talk-sub" class="muted small">Antenne antippen oder hier starten.</p>
+            <p id="talk-sub" class="muted small">Antenne kurz zur Seite drücken oder hier starten.</p>
           </div>
           <div id="timer" class="timer" hidden><strong id="timer-time">0:00</strong><span id="timer-cost" class="muted small"></span></div>
         </div>
@@ -433,7 +433,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
       <article class="card">
         <h2>Hilfe</h2>
-        <p class="muted small">Wo der Ein/Aus-Knopf sitzt, was das Lämpchen zeigt, wie du Reachy neu startest oder zurücksetzt.</p>
+        <p class="muted small">Ob Reachy an ist, wo der Ein/Aus-Knopf sitzt, warum der Kopf nach dem Einschalten unten bleibt und wie du Reachy neu startest oder zurücksetzt.</p>
         <button type="button" data-help>Knöpfe am Reachy &amp; Hilfe</button>
       </article>
 
@@ -491,7 +491,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
   <p id="rescue-err" class="bad small" hidden></p>
   <p id="rescue-msg" class="note" role="status"></p>
   <div class="row" id="rescue-retry-row" hidden><button type="button" id="rescue-retry" class="primary">Erneut verbinden</button>
-    <button type="button" data-help>Wo ist der Ein/Aus-Knopf?</button></div>
+    <button type="button" data-help>Ist Reachy an?</button></div>
   <div id="rescue-body" hidden>
     <div class="row between">
       <h2>Netze</h2>
@@ -558,17 +558,32 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
   </figure>
   <dl class="parts">
     <dt class="key">Ein/Aus</dt><dd>Der kleine Knopf mit Gummikappe. Das ist Reachys einziger Knopf, einen Reset-Knopf gibt es nicht.</dd>
-    <dt>Lämpchen</dt><dd>Akku: grün gut, orange bald laden, rot jetzt laden. Steckt das Netzteil, leuchtet es grün, auch wenn Reachy aus ist.</dd>
+    <dt>Lämpchen</dt><dd>Akku: grün gut, orange bald laden, rot jetzt laden. Steckt das Netzteil, leuchtet es immer grün, auch wenn Reachy aus ist.</dd>
     <dt>Netzteil</dt><dd>Runde Buchse, lädt den Akku. Nur das mitgelieferte Netzteil nehmen.</dd>
     <dt>USB-C</dt><dd>Für Zubehör wie einen LAN-Adapter. Lädt nicht.</dd>
   </dl>
 
+  <h2>An oder aus?</h2>
+  <ul class="steps">
+    <li><strong>An:</strong> Du hörst leise den Lüfter. Oder Reachy steht in der Bluetooth-Liste, oder am Handy taucht das WLAN <code>reachy-mini-ap</code> auf (sein eigenes, wenn er hier kein WLAN kennt).</li>
+    <li><strong>Sicherer Test:</strong> Netzteil-Stecker kurz ziehen, denn mit Netzteil leuchtet das Lämpchen immer. Leuchtet es weiter, ist Reachy an. Geht es aus, ist er aus. Danach wieder einstecken.</li>
+    <li><strong>Jeder Druck schaltet um.</strong> Also nicht zur Sicherheit noch einmal drücken.</li>
+  </ul>
+
   <h2>Ein, aus, neu starten</h2>
   <ul class="steps">
-    <li><strong>Einschalten:</strong> Knopf einmal drücken. Nach ein bis zwei Minuten ist Reachy bereit (mit der Sprach-App: aufsteigender Ton).</li>
+    <li><strong>Einschalten:</strong> Knopf einmal drücken. Nach ein bis zwei Minuten ist Reachy bereit, schläft aber noch: Der Kopf bleibt unten, bis du ihn weckst (siehe unten).</li>
     <li><strong>Ausschalten:</strong> Knopf noch einmal drücken, am besten wenn Reachy schläft (Kopf unten).</li>
     <li><strong>Neu starten</strong> hilft bei fast allem: ausschalten, 5 Sekunden warten, wieder einschalten.</li>
     <li><strong>Reagiert gar nicht mehr:</strong> ausschalten, Netzteil-Stecker ziehen, kurz warten, wieder einstecken und einschalten.</li>
+  </ul>
+
+  <h2>Kopf bleibt unten?</h2>
+  <p class="muted small">Das ist richtig so: Reachy startet schlafend, mit lockeren Motoren und dem Kopf unten.</p>
+  <ul class="steps">
+    <li><strong>Aufwecken:</strong> eine Antenne mit dem Finger kurz ein Stück zur Seite drücken. Das startet die Sprach-App. Ein aufsteigender Ton heißt: bereit. Zwei fallende Töne: Es fehlt etwas, meist Internet.</li>
+    <li><strong>Gespräch:</strong> Antenne noch einmal zur Seite drücken oder hier <strong>Gespräch starten</strong>. Reachy hebt den Kopf und hört zu.</li>
+    <li><strong>Passiert nichts:</strong> Meist ist die Sprach-App noch nicht auf Reachy. Dann zuerst <strong>WLAN wechseln</strong> und die Sprach-App vom PC aus aufspielen (<code>deploy_robot.ps1</code>).</li>
   </ul>
 
   <h2>Zurücksetzen</h2>
@@ -583,12 +598,12 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
   <h2>Fernbedienung in 3 Schritten</h2>
   <ol class="steps">
-    <li>Reachy einschalten (Knopf hinten) und ein bis zwei Minuten warten.</li>
+    <li>Reachy einschalten (Knopf hinten) und ein bis zwei Minuten warten. Der Kopf bleibt dabei unten.</li>
     <li><strong>Mit Bluetooth verbinden</strong> und Reachy in der Liste antippen. Beim ersten Mal den Roboter-Code eingeben: die letzten 5 Ziffern der SN auf dem Aufkleber unter Reachy.</li>
-    <li><strong>Gespräch starten</strong> oder Reachys Antenne antippen. An einem neuen Ort vorher <strong>WLAN wechseln</strong>, denn fürs Gespräch braucht Reachy Internet.</li>
+    <li><strong>Gespräch starten</strong> oder eine Antenne kurz zur Seite drücken. An einem neuen Ort vorher <strong>WLAN wechseln</strong>, denn fürs Gespräch braucht Reachy Internet.</li>
   </ol>
   <p class="muted small">Bluetooth geht mit Chrome auf Android und am PC. Auf dem iPhone: Handy ins selbe WLAN wie Reachy und <code>http://reachy-mini.local:8042</code> öffnen.</p>
-  <p class="muted small source">Angaben nach Pollen Robotics (Hardware-Datenblatt, FAQ, Anleitung zum Neuaufspielen).</p>
+  <p class="muted small source">Angaben nach Pollen Robotics (Hardware-Datenblatt, FAQ, Anleitung zum Neuaufspielen, Reachy-Software).</p>
 </dialog>
 
 <dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title">
@@ -1169,14 +1184,15 @@ async function boot() {
 
 function setMsg(text) { $('#connect-msg').textContent = text || ''; }
 
-const NOT_FOUND = 'Reachy nicht gefunden? Meist ist er aus: den kleinen Knopf hinten am Fuß drücken, ein bis zwei Minuten warten, ' +
-  'dann noch einmal. Bluetooth am Handy muss an sein.';
+// Not "press the button": every press toggles, and a running Reachy may just be booting or out of range.
+const NOT_FOUND = 'Reachy nicht gefunden? Hörst du leise seinen Lüfter, ist er an, braucht nach dem Einschalten aber ein bis ' +
+  'zwei Minuten. Ist es still, den Knopf hinten am Fuß einmal drücken. Bluetooth am Handy muss an sein.';
 
 /** The Bluetooth list was closed without a robot (Chrome cannot tell "cancelled" from "none found"). */
 function notFound() {
   if ($('#dlg-rescue').open) { R.repick = true; rescueMsg(NOT_FOUND, true); }
   else if ($('#main').hidden) setMsg(NOT_FOUND);
-  else toast(NOT_FOUND, 'bad', 9000);
+  else toast(NOT_FOUND, 'bad', 12000);
 }
 
 function openHelp() {
@@ -1414,7 +1430,7 @@ function render() {
     notes.push({ text: 'Das WLAN verlangt eine Anmeldung im Browser.', action: isBle() ? null : { label: 'Anmeldeseite', run: openPortal } });
   } else if (v?.internet?.state === 'offline') notes.push({ text: 'Reachy hat kein Internet.', bad: true });
   if (r.last_error) notes.push({ text: 'Letzter Fehler: ' + r.last_error, bad: true });
-  if (!v && isBle()) notes.push({ text: d.robot?.daemon === 'unreachable' ? 'Der Reachy-Daemon antwortet nicht.' : 'Die Sprach-App läuft nicht. Starten unter „Reachy“ oder durch Antippen einer Antenne nach dem Aufwecken.' });
+  if (!v && isBle()) notes.push({ text: d.robot?.daemon === 'unreachable' ? 'Der Reachy-Daemon antwortet nicht.' : 'Die Sprach-App läuft nicht. Starten unter „Reachy“ oder eine Antenne kurz zur Seite drücken.' });
   if (!S.reconnecting) showBanner(notes);
 
   // conversation
@@ -1428,7 +1444,7 @@ function render() {
   const muted = Boolean(r.session?.muted);
   $('#btn-mute').setAttribute('aria-pressed', String(muted));
   $('#btn-mute').textContent = muted ? 'Mikrofon wieder an' : 'Mikrofon stumm';
-  $('#talk-sub').textContent = talking ? 'Reachy hört zu und antwortet.' : v ? 'Antenne antippen oder hier starten.' : 'Die Sprach-App ist aus.';
+  $('#talk-sub').textContent = talking ? 'Reachy hört zu und antwortet.' : v ? 'Antenne kurz zur Seite drücken oder hier starten.' : 'Die Sprach-App ist aus.';
   $('#timer').hidden = !talking;
   const ls = r.last_session;
   $('#last-session').textContent = ls ? lastSessionText(ls) : '';
