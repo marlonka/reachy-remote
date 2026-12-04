@@ -1193,6 +1193,9 @@ const NOT_FOUND = 'Reachy nicht in der Liste? Tipp noch einmal: Dann zeigt sie a
   'Hörst du leise seinen Lüfter, ist er an (nach dem Einschalten ein bis zwei Minuten warten). Ist es still, den Knopf hinten ' +
   'am Fuß einmal drücken.';
 
+const BLE_STUCK = 'Reachy antwortet nicht über Bluetooth. Andere Fernbedienungs-Tabs und Pollens App schließen, Bluetooth am ' +
+  'Handy aus- und wieder einschalten, dann noch einmal tippen. Hilft das nicht: Reachy neu starten (aus, 5 Sekunden warten, an).';
+
 let pickAll = false; // after an empty or closed list, the next tap lists every nearby Bluetooth device
 
 /**
@@ -1245,9 +1248,9 @@ async function connectBle(device, quiet = false) {
       pickAll = false;
     }
     setMsg('Verbinde mit ' + (device.name || 'Reachy') + '…');
-    // A remembered Reachy that is off, out of range or still holding the last connection can keep Chrome
-    // connecting for a long time, with the button disabled: give up and let a tap start afresh.
-    await (quiet ? within(link.open(device), 15000) : link.open(device));
+    // A Reachy that is off, out of range or still holding an old connection can keep Chrome connecting
+    // without end, with the button disabled: give up and say what frees it.
+    await within(link.open(device), quiet ? 15000 : 30000, BLE_STUCK);
     let code = store.get('rv.code.' + device.id) || '';
     for (;;) {
       if (!code) code = await askCode();
