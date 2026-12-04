@@ -139,7 +139,10 @@ main { padding-block: 1rem calc(6rem + env(safe-area-inset-bottom, 0px)); }
 .scan label:has(input:checked) { border-color: var(--accent); }
 .scan input { inline-size: auto; accent-color: var(--accent); }
 .scan .sig { margin-inline-start: auto; color: var(--muted); font-size: .8rem; }
-pre#logs { max-block-size: 50dvh; overflow: auto; font: .78rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin: .6rem 0 0; color: #d6d6da; }
+pre#logs, pre#clog { max-block-size: 50dvh; overflow: auto; font: .78rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; margin: .6rem 0 0; color: #d6d6da; }
+.copy { margin-block-start: .6rem; }
+#clog-box { justify-self: stretch; }
+#clog-box summary { cursor: pointer; color: var(--muted); text-align: center; min-block-size: var(--target); display: flex; align-items: center; justify-content: center; }
 details.card summary { cursor: pointer; font-weight: 650; min-block-size: var(--target); display: flex; align-items: center; }
 
 /* bottom navigation (page sections, not tabs) */
@@ -253,6 +256,11 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
   <p id="connect-msg" class="note" role="status"></p>
   <button id="btn-help" type="button" data-help>Knöpfe am Reachy &amp; Hilfe</button>
+  <details id="clog-box" hidden>
+    <summary>Verbindungsprotokoll</summary>
+    <pre id="clog" tabindex="0" role="log" aria-label="Verbindungsprotokoll der Fernbedienung"></pre>
+    <button type="button" class="copy" data-copy="clog">Protokoll kopieren</button>
+  </details>
   <p id="no-ble"class="muted small" hidden>Bluetooth braucht Chrome auf Android und die über HTTPS installierte Fernbedienung. Ohne Bluetooth: Handy ins gleiche WLAN wie Reachy (oder in den Reachy-Hotspot) und <code>http://reachy-mini.local:8042</code> öffnen.</p>
   <p id="mac-line" class="muted small" hidden>WLAN-MAC des Roboters (für die IT): <code id="mac"></code></p>
 </section>
@@ -440,6 +448,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
       <details class="card" id="logs-box">
         <summary>Protokoll</summary>
         <pre id="logs" tabindex="0" role="log" aria-label="Protokoll der Sprach-App"></pre>
+        <button type="button" class="copy" data-copy="logs">Protokoll kopieren</button>
       </details>
       <p class="muted small center" id="about"></p>
     </section>
@@ -630,6 +639,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 // ---- protocol constants (must match ble_bridge.py, sealing.py and Pollen's daemon) ----
 const SVC = '7e2a0001-3c4d-4b8a-9f41-52e1a6c0d5b7';
 const RX = '7e2a0002-3c4d-4b8a-9f41-52e1a6c0d5b7';
+const NO_ANSWER = 'Keine Antwort vom Roboter.';
 const TX = '7e2a0003-3c4d-4b8a-9f41-52e1a6c0d5b7';
 const POLLEN_ADV = '12345678-1234-5678-1234-56789abcdef3'; // what Pollen's Bluetooth service advertises
 // Chrome compares names case-sensitively; Pollen's default is "ReachyMini", a robot named by its setup says "reachy-mini".
@@ -731,11 +741,14 @@ class BleLink {
   async open(device) {
     this.device = device;
     device.addEventListener('gattserverdisconnected', () => this.dropped(), { once: true });
+    clog(`GATT verbinden: ${device.name || device.id}`);
     const server = await device.gatt.connect();
+    clog('GATT verbunden');
     let svc;
     try {
       svc = await server.getPrimaryService(SVC);
-    } catch {
+    } catch (e) {
+      clog(`Dienst der Sprach-App fehlt: ${errText(e)}`);
       throw new Error('Auf Reachy läuft der Bluetooth-Dienst der Sprach-App nicht (noch nicht installiert?). ' +
         'Das WLAN wechseln geht trotzdem: „WLAN wechseln“.');
     }
@@ -743,7 +756,19 @@ class BleLink {
     this.tx = await svc.getCharacteristic(TX);
     this.tx.addEventListener('characteristicvaluechanged', (e) => this.frame(e.target.value));
     await this.tx.startNotifications();
-    const hello = await this.op('hello');
+    clog('Benachrichtigungen an, frage Reachy (hello)');
+    // Reachy keeps one notification switch per phone, so another tab or the page before a reload can turn it
+    // off again: without an answer, switch notifications off and on and ask once more.
+    let hello;
+    for (let attempt = 1; ; attempt++) {
+      try { hello = await this.op('hello', {}, 6000); break; } catch (e) {
+        clog(`hello ${attempt}: ${errText(e)}`);
+        if (attempt >= 3 || e.message !== NO_ANSWER) throw e;
+        await this.tx.stopNotifications().catch(() => {});
+        await this.tx.startNotifications();
+      }
+    }
+    clog(`Antwort: Protokoll ${hello.proto}, MTU ${hello.mtu}`);
     this.chunk = Math.max(20, Math.min((hello.mtu || 23) - 3, 509));
     this.name = hello.name;
     return hello;
@@ -772,13 +797,13 @@ class BleLink {
     const id = `${this.tag}${++this.seq}`;
     const payload = enc(JSON.stringify({ id, op, ...args }));
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Keine Antwort vom Roboter.')); }, timeout);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(NO_ANSWER)); }, timeout);
       this.pending.set(id, { resolve, reject, timer });
       this.mid = (this.mid + 1) & 0x3f;
       const chunks = frames(payload, this.mid, this.chunk);
       this.queue = this.queue
         .then(async () => { for (const c of chunks) await this.rx.writeValueWithResponse(c); })
-        .catch((err) => { this.pending.delete(id); clearTimeout(timer); reject(err); });
+        .catch((err) => { clog(`Senden fehlgeschlagen (${op}): ${errText(err)}`); this.pending.delete(id); clearTimeout(timer); reject(err); });
     });
   }
 
@@ -789,6 +814,7 @@ class BleLink {
   }
 
   dropped() {
+    clog('Bluetooth getrennt');
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error('Bluetooth getrennt.')); }
     this.pending.clear();
     if (!this.closing) this.h.dropped?.();
@@ -1188,6 +1214,41 @@ async function boot() {
 
 function setMsg(text) { $('#connect-msg').textContent = text || ''; }
 
+// ---- connection log: what this phone did over Bluetooth, to copy and send when something hangs ----
+const CLOG = [];
+function clog(text) {
+  CLOG.push(`${new Date().toLocaleTimeString('de-DE', { hour12: false })} ${text}`);
+  if (CLOG.length > 400) CLOG.splice(0, CLOG.length - 400);
+  const pre = $('#clog');
+  if (pre) { pre.textContent = CLOG.join('\n'); $('#clog-box').hidden = false; }
+}
+const errText = (e) => `${e?.name || 'Error'}: ${e?.message || e}`;
+
+/** Copies the connection log, or the robot's log with it; the robot code is never part of either. */
+async function copyLog(which) {
+  const phone = [`Fernbedienung ${location.host}${location.pathname}`, navigator.userAgent, ...CLOG].join('\n');
+  const text = which === 'logs' ? `Reachy-Protokoll:\n${$('#logs').textContent}\nVerbindungsprotokoll:\n${phone}` : phone;
+  if (await copyText(text)) { toast('Protokoll kopiert. Jetzt im Chat einfügen.'); return; }
+  getSelection().selectAllChildren($(which === 'logs' ? '#logs' : '#clog'));
+  toast('Kopieren ging nicht: Der Text ist markiert, lange drücken und „Kopieren“ wählen.', 'bad', 8000);
+}
+
+/** The Clipboard API needs HTTPS; on the page Reachy serves over Wi-Fi (plain HTTP) only execCommand copies. */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* no API here, or not allowed */ }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.readOnly = true; // no keyboard popping up
+  area.style.cssText = 'position: fixed; inset-block-start: 0; opacity: 0;';
+  document.body.append(area);
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* unsupported */ }
+  area.remove();
+  return ok;
+}
+
 // Not "press the button": every press toggles, and a running Reachy may just be booting or out of range.
 const NOT_FOUND = 'Reachy nicht in der Liste? Tipp noch einmal: Dann zeigt sie alle Bluetooth-Geräte, dort „reachy-mini“ wählen. ' +
   'Hörst du leise seinen Lüfter, ist er an (nach dem Einschalten ein bis zwei Minuten warten). Ist es still, den Knopf hinten ' +
@@ -1203,6 +1264,7 @@ let pickAll = false; // after an empty or closed list, the next tap lists every 
  * when it may not use Bluetooth at all; only its message tells them apart.
  */
 function pickProblem(e) {
+  clog(`Geräteliste: ${errText(e)}`);
   const m = String(e?.message || '');
   if (e?.name !== 'NotFoundError') return m || 'Bluetooth-Fehler.';
   if (/globally disabled/i.test(m)) return 'Dieser Browser hat Bluetooth abgeschaltet. Öffne die Fernbedienung in Google Chrome.';
@@ -1242,10 +1304,12 @@ async function connectBle(device, quiet = false) {
   const link = new BleLink({ event: onEvent, dropped: onDropped });
   $('#btn-ble').disabled = true;
   setMsg(quiet ? '' : 'Verbinde…');
+  clog(quiet ? 'Automatisch verbinden (gemerkter Reachy)' : `Mit Bluetooth verbinden${pickAll ? ', alle Geräte' : ''}`);
   try {
     if (!device) {
       try { device = await link.pick(pickAll); } catch (e) { e.picker = true; throw e; }
       pickAll = false;
+      clog(`Gewählt: ${device.name || '(ohne Namen)'}`);
     }
     setMsg('Verbinde mit ' + (device.name || 'Reachy') + '…');
     // A Reachy that is off, out of range or still holding an old connection can keep Chrome connecting
@@ -1261,6 +1325,7 @@ async function connectBle(device, quiet = false) {
         store.set('rv.device', device.id);
         S.code = code;
         S.link = link;
+        clog('Angemeldet');
         setMsg('');
         enter();
         applyStatus(r.status, Date.now() / 1000);
@@ -1274,6 +1339,7 @@ async function connectBle(device, quiet = false) {
       }
     }
   } catch (e) {
+    if (!e?.picker) clog(`Fehlgeschlagen: ${errText(e)}`);
     link.closing = true;
     if (link.device) S.rescueDevice = link.device; // "WLAN wechseln" reuses it without a second device picker
     if (!(R.link && R.device === link.device)) {
@@ -2178,6 +2244,7 @@ function wire() {
   $('#btn-rescue').addEventListener('click', () => openRescue());
   $('#btn-wifi-home').addEventListener('click', () => openRescue());
   for (const el of $$('[data-help]')) el.addEventListener('click', openHelp);
+  for (const el of $$('[data-copy]')) el.addEventListener('click', () => copyLog(el.dataset.copy));
   $('#rescue-close').addEventListener('click', () => $('#dlg-rescue').close());
   $('#rescue-retry').addEventListener('click', async () => {
     if (S.link?.demo) { rescueConnect(null); return; }
