@@ -632,6 +632,8 @@ const SVC = '7e2a0001-3c4d-4b8a-9f41-52e1a6c0d5b7';
 const RX = '7e2a0002-3c4d-4b8a-9f41-52e1a6c0d5b7';
 const TX = '7e2a0003-3c4d-4b8a-9f41-52e1a6c0d5b7';
 const POLLEN_ADV = '12345678-1234-5678-1234-56789abcdef3'; // what Pollen's Bluetooth service advertises
+// Chrome compares names case-sensitively; Pollen's default is "ReachyMini", a robot named by its setup says "reachy-mini".
+const NAME_FILTERS = [{ namePrefix: 'Reachy' }, { namePrefix: 'reachy' }];
 const AUTH_INFO = 'reachy-voice-ble-v1:';
 const WIFI_INFO = 'reachy-mini-wifi-psk-v1';
 const KEY_INFO = 'reachy-voice-secret-v1';
@@ -717,10 +719,12 @@ class BleLink {
   constructor(handlers) { this.h = handlers; }
   static available() { return Boolean(navigator.bluetooth) && isSecureContext; }
 
-  pick() {
-    return navigator.bluetooth.requestDevice({
-      filters: [{ services: [POLLEN_ADV] }, { services: [SVC] }, { namePrefix: 'Reachy' }],
-      optionalServices: [SVC, P_SVC], // P_SVC: the Wi-Fi rescue can use the same device without asking again
+  /** `all`: every nearby device, for when the filtered list stayed empty. */
+  pick(all = false) {
+    const optionalServices = [SVC, P_SVC, POLLEN_ADV]; // P_SVC: the Wi-Fi rescue can use the same device without asking again
+    return navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices } : {
+      filters: [{ services: [POLLEN_ADV] }, { services: [SVC] }, ...NAME_FILTERS],
+      optionalServices,
     });
   }
 
@@ -1185,14 +1189,34 @@ async function boot() {
 function setMsg(text) { $('#connect-msg').textContent = text || ''; }
 
 // Not "press the button": every press toggles, and a running Reachy may just be booting or out of range.
-const NOT_FOUND = 'Reachy nicht gefunden? Hörst du leise seinen Lüfter, ist er an, braucht nach dem Einschalten aber ein bis ' +
-  'zwei Minuten. Ist es still, den Knopf hinten am Fuß einmal drücken. Bluetooth am Handy muss an sein.';
+const NOT_FOUND = 'Reachy nicht in der Liste? Tipp noch einmal: Dann zeigt sie alle Bluetooth-Geräte, dort „reachy-mini“ wählen. ' +
+  'Hörst du leise seinen Lüfter, ist er an (nach dem Einschalten ein bis zwei Minuten warten). Ist es still, den Knopf hinten ' +
+  'am Fuß einmal drücken.';
 
-/** The Bluetooth list was closed without a robot (Chrome cannot tell "cancelled" from "none found"). */
-function notFound() {
-  if ($('#dlg-rescue').open) { R.repick = true; rescueMsg(NOT_FOUND, true); }
-  else if ($('#main').hidden) setMsg(NOT_FOUND);
-  else toast(NOT_FOUND, 'bad', 12000);
+let pickAll = false; // after an empty or closed list, the next tap lists every nearby Bluetooth device
+
+/**
+ * What a failed device picker means. Chrome rejects with NotFoundError for a closed list, an empty one and
+ * when it may not use Bluetooth at all; only its message tells them apart.
+ */
+function pickProblem(e) {
+  const m = String(e?.message || '');
+  if (e?.name !== 'NotFoundError') return m || 'Bluetooth-Fehler.';
+  if (/globally disabled/i.test(m)) return 'Dieser Browser hat Bluetooth abgeschaltet. Öffne die Fernbedienung in Google Chrome.';
+  if (/adapter not available/i.test(m)) return 'Bluetooth am Handy ist aus. Einschalten und noch einmal tippen.';
+  if (/permission|denied|blocked/i.test(m)) {
+    return 'Chrome darf Bluetooth nicht benutzen. Android-Einstellungen → Apps → Chrome → Berechtigungen: „Geräte in der Nähe“ ' +
+      `erlauben, dann noch einmal tippen. (Chrome meldet: ${m})`;
+  }
+  pickAll = true;
+  return /cancel/i.test(m) ? NOT_FOUND : `${NOT_FOUND} (Chrome meldet: ${m})`;
+}
+
+/** The device picker failed; `msg` says why (see pickProblem). */
+function notFound(msg = NOT_FOUND) {
+  if ($('#dlg-rescue').open) { R.repick = true; rescueMsg(msg, true); }
+  else if ($('#main').hidden) setMsg(msg);
+  else toast(msg, 'bad', 12000);
 }
 
 function openHelp() {
@@ -1216,7 +1240,10 @@ async function connectBle(device, quiet = false) {
   $('#btn-ble').disabled = true;
   setMsg(quiet ? '' : 'Verbinde…');
   try {
-    device = device || await link.pick();
+    if (!device) {
+      try { device = await link.pick(pickAll); } catch (e) { e.picker = true; throw e; }
+      pickAll = false;
+    }
     setMsg('Verbinde mit ' + (device.name || 'Reachy') + '…');
     await link.open(device);
     let code = store.get('rv.code.' + device.id) || '';
@@ -1247,7 +1274,8 @@ async function connectBle(device, quiet = false) {
     if (!(R.link && R.device === link.device)) {
       try { link.device?.gatt?.disconnect(); } catch { /* gone */ }
     }
-    const msg = e?.name === 'NotFoundError' ? NOT_FOUND : e?.message;
+    // Chrome's own errors (DOMException) are English: say that they come from Bluetooth.
+    const msg = e?.picker ? pickProblem(e) : e instanceof DOMException ? `Bluetooth: ${e.message}` : e?.message;
     if (!quiet) setMsg(msg || '');
     return false;
   } finally {
@@ -1686,10 +1714,12 @@ function rescueMsg(text, retry = false, ok = false) {
 
 /** The device picker needs the tap that called it, so nothing slow may be awaited before it. */
 function pickRescue() {
-  return navigator.bluetooth.requestDevice({
-    filters: [{ services: [POLLEN_ADV] }, { namePrefix: 'Reachy' }],
-    optionalServices: [P_SVC, SVC],
-  }).catch((e) => { if (e.name === 'NotFoundError') notFound(); else toast(e.message, 'bad'); return null; });
+  const optionalServices = [P_SVC, SVC, POLLEN_ADV];
+  return navigator.bluetooth.requestDevice(pickAll ? { acceptAllDevices: true, optionalServices } : {
+    filters: [{ services: [POLLEN_ADV] }, ...NAME_FILTERS],
+    optionalServices,
+  }).then((device) => { pickAll = false; return device; })
+    .catch((e) => { if (e.name === 'NotFoundError') notFound(pickProblem(e)); else toast(e.message, 'bad'); return null; });
 }
 
 /** A Reachy this phone already allowed, so no device picker is needed (Chrome's getDevices). */
