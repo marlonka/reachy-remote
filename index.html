@@ -194,6 +194,23 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 .tools { display: grid; gap: .8rem; margin-block-start: .4rem; }
 .tools p { margin: .3rem 0 0; }
 
+/* help: Reachy's buttons and first steps */
+#btn-help { justify-self: center; }
+#dlg-help .dlg-head {
+  position: sticky; inset-block-start: -1.1rem; z-index: 1; background: var(--card);
+  margin: -1.1rem -1.1rem 0; padding: 1.1rem 1.1rem .5rem; border-block-end: 1px solid var(--line);
+}
+.foot { margin: .5rem 0 0; }
+.foot svg { display: block; inline-size: 100%; block-size: auto; }
+.foot figcaption { text-align: center; margin-block-start: .15rem; }
+.parts { display: grid; grid-template-columns: auto 1fr; gap: .5rem .9rem; margin: .7rem 0 0; }
+.parts dt { font-weight: 650; }
+.parts dt.key { color: #ff8a80; }
+.parts dd { margin: 0; font-size: .92rem; }
+.steps { margin: .3rem 0 .6rem; padding-inline-start: 1.25rem; display: grid; gap: .5rem; font-size: .95rem; }
+.steps li::marker { color: var(--muted); }
+#dlg-help .source { margin-block-start: 1.2rem; }
+
 /* toasts */
 #toasts { position: fixed; inset: auto 0 calc(5.2rem + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: 20; }
 .toast {
@@ -222,7 +239,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
   <div id="ble-start" hidden>
     <button id="btn-ble" class="primary big" type="button">Mit Bluetooth verbinden</button>
-    <p class="muted small">Funktioniert ohne gemeinsames WLAN. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
+    <p class="muted small">Reachy vorher einschalten: kleiner Knopf hinten am Fuß, dann ein bis zwei Minuten warten. Beim ersten Mal fragt die Fernbedienung nach dem 5-stelligen Roboter-Code.</p>
     <button id="btn-rescue" class="big" type="button">WLAN wechseln</button>
     <p class="muted small">Reachy an einem neuen Ort ins WLAN bringen: Netz antippen, Passwort eingeben, fertig. Klappt auch, wenn die Sprach-App nicht läuft.</p>
   </div>
@@ -235,7 +252,8 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
   </form>
 
   <p id="connect-msg" class="note" role="status"></p>
-  <p id="no-ble" class="muted small" hidden>Bluetooth braucht Chrome auf Android und die über HTTPS installierte Fernbedienung. Ohne Bluetooth: Handy ins gleiche WLAN wie Reachy (oder in den Reachy-Hotspot) und <code>http://reachy-mini.local:8042</code> öffnen.</p>
+  <button id="btn-help" type="button" data-help>Knöpfe am Reachy &amp; Hilfe</button>
+  <p id="no-ble"class="muted small" hidden>Bluetooth braucht Chrome auf Android und die über HTTPS installierte Fernbedienung. Ohne Bluetooth: Handy ins gleiche WLAN wie Reachy (oder in den Reachy-Hotspot) und <code>http://reachy-mini.local:8042</code> öffnen.</p>
   <p id="mac-line" class="muted small" hidden>WLAN-MAC des Roboters (für die IT): <code id="mac"></code></p>
 </section>
 
@@ -413,6 +431,12 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
         <div class="row"><button id="btn-disconnect" type="button">Trennen</button></div>
       </article>
 
+      <article class="card">
+        <h2>Hilfe</h2>
+        <p class="muted small">Wo der Ein/Aus-Knopf sitzt, was das Lämpchen zeigt, wie du Reachy neu startest oder zurücksetzt.</p>
+        <button type="button" data-help>Knöpfe am Reachy &amp; Hilfe</button>
+      </article>
+
       <details class="card" id="logs-box">
         <summary>Protokoll</summary>
         <pre id="logs" tabindex="0" role="log" aria-label="Protokoll der Sprach-App"></pre>
@@ -466,7 +490,8 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
   <p id="rescue-state" class="state tone-idle"><span id="rescue-net">Verbinde mit Reachy…</span></p>
   <p id="rescue-err" class="bad small" hidden></p>
   <p id="rescue-msg" class="note" role="status"></p>
-  <div class="row" id="rescue-retry-row" hidden><button type="button" id="rescue-retry" class="primary">Erneut verbinden</button></div>
+  <div class="row" id="rescue-retry-row" hidden><button type="button" id="rescue-retry" class="primary">Erneut verbinden</button>
+    <button type="button" data-help>Wo ist der Ein/Aus-Knopf?</button></div>
   <div id="rescue-body" hidden>
     <div class="row between">
       <h2>Netze</h2>
@@ -501,6 +526,69 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
     <input id="key-input" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" pattern="sk-\S{10,}">
     <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="key-go">Speichern</button></div>
   </form>
+</dialog>
+
+<dialog id="dlg-help" aria-labelledby="dlg-help-title" closedby="any">
+  <form method="dialog" class="dlg-head">
+    <h1 id="dlg-help-title">Knöpfe am Reachy &amp; Hilfe</h1>
+    <button aria-label="Schließen">✕</button>
+  </form>
+
+  <h2>Hinten am Fuß</h2>
+  <figure class="foot">
+    <svg viewBox="0 0 320 150" role="img" aria-label="Reachys Fuß von hinten. Von links: USB-C-Buchse, runde Netzteil-Buchse, Ein/Aus-Knopf, Lämpchen.">
+      <path d="M44 48 H276 L266 104 Q160 126 54 104 Z" fill="#0b0b0d" stroke="#55555e" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M18 0 H302 Q302 50 238 61 Q160 74 82 61 Q18 50 18 0 Z" fill="#e4e4e8"/>
+      <rect x="97" y="82" width="27" height="10" rx="5" fill="#17171a" stroke="#b9b9c1" stroke-width="1.6"/>
+      <circle cx="146" cy="87" r="7.5" fill="#17171a" stroke="#b9b9c1" stroke-width="1.6"/>
+      <circle cx="146" cy="87" r="2.2" fill="#b9b9c1"/>
+      <circle cx="182" cy="87" r="12.5" fill="none" stroke="#db5050" stroke-width="2" opacity=".55"/>
+      <circle cx="182" cy="87" r="7" fill="#2c2c31" stroke="#db5050" stroke-width="2.4"/>
+      <circle cx="210" cy="87" r="6.5" fill="#3fcf7e" opacity=".22"/>
+      <circle cx="210" cy="87" r="3" fill="#3fcf7e"/>
+      <g stroke="#8b8b94" stroke-width="1.2" fill="none">
+        <path d="M110 94 L74 126"/><path d="M146 96 L134 126"/><path d="M184 101 L196 126"/><path d="M212 92 L258 126"/>
+      </g>
+      <g font-size="12.5" text-anchor="middle" fill="#cfcfd5">
+        <text x="70" y="142">USB-C</text><text x="132" y="142">Netzteil</text>
+        <text x="198" y="142" fill="#ff8a80" font-weight="700">Ein/Aus</text><text x="262" y="142">Lämpchen</text>
+      </g>
+    </svg>
+    <figcaption class="muted small">Reachy von hinten: unten am schwarzen Fuß.</figcaption>
+  </figure>
+  <dl class="parts">
+    <dt class="key">Ein/Aus</dt><dd>Der kleine Knopf mit Gummikappe. Das ist Reachys einziger Knopf, einen Reset-Knopf gibt es nicht.</dd>
+    <dt>Lämpchen</dt><dd>Akku: grün gut, orange bald laden, rot jetzt laden. Steckt das Netzteil, leuchtet es grün, auch wenn Reachy aus ist.</dd>
+    <dt>Netzteil</dt><dd>Runde Buchse, lädt den Akku. Nur das mitgelieferte Netzteil nehmen.</dd>
+    <dt>USB-C</dt><dd>Für Zubehör wie einen LAN-Adapter. Lädt nicht.</dd>
+  </dl>
+
+  <h2>Ein, aus, neu starten</h2>
+  <ul class="steps">
+    <li><strong>Einschalten:</strong> Knopf einmal drücken. Nach ein bis zwei Minuten ist Reachy bereit (mit der Sprach-App: aufsteigender Ton).</li>
+    <li><strong>Ausschalten:</strong> Knopf noch einmal drücken, am besten wenn Reachy schläft (Kopf unten).</li>
+    <li><strong>Neu starten</strong> hilft bei fast allem: ausschalten, 5 Sekunden warten, wieder einschalten.</li>
+    <li><strong>Reagiert gar nicht mehr:</strong> ausschalten, Netzteil-Stecker ziehen, kurz warten, wieder einstecken und einschalten.</li>
+  </ul>
+
+  <h2>Zurücksetzen</h2>
+  <p class="muted small">Dafür gibt es keinen Knopf. Das geht hier in der Fernbedienung: <strong>WLAN wechseln</strong>, darin <strong>Weitere Werkzeuge</strong>.</p>
+  <ul class="steps">
+    <li><strong>WLAN zurücksetzen:</strong> „Alle WLANs vergessen“. Reachy öffnet dann sein eigenes WLAN <code>reachy-mini-ap</code>, und du verbindest ihn neu.</li>
+    <li><strong>Reachy hängt:</strong> „Reachy-Dienst neu starten“ oder aus- und wieder einschalten.</li>
+    <li><strong>Werkszustand:</strong> „Software zurücksetzen“. Löscht alle Apps, auch die Sprach-App; die danach vom PC aus neu installieren.</li>
+    <li><strong>Startet gar nicht mehr:</strong> Pollens Programm „Reachy Mini Flasher“ (Windows, Mac) spielt die Software neu auf und löscht dabei alles. Dafür wird der Kopf geöffnet; das Programm zeigt jeden Schritt.</li>
+  </ul>
+  <p class="muted small">Im Kopf sitzt auf der Platine ein winziger Schalter (SW1, DEBUG/DOWNLOAD). Er muss auf DEBUG stehen, sonst startet Reachy nicht und sein eigenes WLAN erscheint nie. Nur der Flasher braucht kurz DOWNLOAD.</p>
+
+  <h2>Fernbedienung in 3 Schritten</h2>
+  <ol class="steps">
+    <li>Reachy einschalten (Knopf hinten) und ein bis zwei Minuten warten.</li>
+    <li><strong>Mit Bluetooth verbinden</strong> und Reachy in der Liste antippen. Beim ersten Mal den Roboter-Code eingeben: die letzten 5 Ziffern der SN auf dem Aufkleber unter Reachy.</li>
+    <li><strong>Gespräch starten</strong> oder Reachys Antenne antippen. An einem neuen Ort vorher <strong>WLAN wechseln</strong>, denn fürs Gespräch braucht Reachy Internet.</li>
+  </ol>
+  <p class="muted small">Bluetooth geht mit Chrome auf Android und am PC. Auf dem iPhone: Handy ins selbe WLAN wie Reachy und <code>http://reachy-mini.local:8042</code> öffnen.</p>
+  <p class="muted small source">Angaben nach Pollen Robotics (Hardware-Datenblatt, FAQ, Anleitung zum Neuaufspielen).</p>
 </dialog>
 
 <dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title">
@@ -1068,11 +1156,35 @@ async function boot() {
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!BleLink.available()) { $('#no-ble').hidden = false; return; }
   $('#ble-start').hidden = false;
-  if (new URLSearchParams(location.search).has('wlan')) { openRescue(true); return; } // the app icon's "WLAN wechseln"
+  if (new URLSearchParams(location.search).has('wlan')) { // the app icon's "WLAN wechseln": that button leads
+    const rescue = $('#btn-rescue');
+    $('#ble-start').prepend(rescue, rescue.nextElementSibling);
+    rescue.classList.add('primary');
+    $('#btn-ble').classList.remove('primary');
+    openRescue(true);
+    return;
+  }
   reconnectKnown();
 }
 
 function setMsg(text) { $('#connect-msg').textContent = text || ''; }
+
+const NOT_FOUND = 'Reachy nicht gefunden? Meist ist er aus: den kleinen Knopf hinten am Fuß drücken, ein bis zwei Minuten warten, ' +
+  'dann noch einmal. Bluetooth am Handy muss an sein.';
+
+/** The Bluetooth list was closed without a robot (Chrome cannot tell "cancelled" from "none found"). */
+function notFound() {
+  if ($('#dlg-rescue').open) { R.repick = true; rescueMsg(NOT_FOUND, true); }
+  else if ($('#main').hidden) setMsg(NOT_FOUND);
+  else toast(NOT_FOUND, 'bad', 9000);
+}
+
+function openHelp() {
+  const d = $('#dlg-help');
+  if (d.open) return;
+  d.showModal();
+  d.scrollTop = 0;
+}
 
 async function reconnectKnown() {
   const last = store.get('rv.device');
@@ -1119,7 +1231,7 @@ async function connectBle(device, quiet = false) {
     if (!(R.link && R.device === link.device)) {
       try { link.device?.gatt?.disconnect(); } catch { /* gone */ }
     }
-    const msg = e?.name === 'NotFoundError' ? 'Kein Roboter gewählt.' : e?.message;
+    const msg = e?.name === 'NotFoundError' ? NOT_FOUND : e?.message;
     if (!quiet) setMsg(msg || '');
     return false;
   } finally {
@@ -1561,7 +1673,7 @@ function pickRescue() {
   return navigator.bluetooth.requestDevice({
     filters: [{ services: [POLLEN_ADV] }, { namePrefix: 'Reachy' }],
     optionalServices: [P_SVC, SVC],
-  }).catch((e) => { if (e.name !== 'NotFoundError') toast(e.message, 'bad'); return null; });
+  }).catch((e) => { if (e.name === 'NotFoundError') notFound(); else toast(e.message, 'bad'); return null; });
 }
 
 /** A Reachy this phone already allowed, so no device picker is needed (Chrome's getDevices). */
@@ -2014,6 +2126,7 @@ function wire() {
   $('#btn-ble').addEventListener('click', () => connectBle());
   $('#btn-rescue').addEventListener('click', () => openRescue());
   $('#btn-wifi-home').addEventListener('click', () => openRescue());
+  for (const el of $$('[data-help]')) el.addEventListener('click', openHelp);
   $('#rescue-close').addEventListener('click', () => $('#dlg-rescue').close());
   $('#rescue-retry').addEventListener('click', async () => {
     if (S.link?.demo) { rescueConnect(null); return; }
