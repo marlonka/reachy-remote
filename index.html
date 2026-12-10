@@ -390,6 +390,8 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
         <label>Stimme <select name="OPENAI_LIVE_VOICE"></select></label>
         <label>Hintergrund-Modell (Bewegungen, Kamera, Websuche) <select name="OPENAI_DELEGATE_MODEL"></select></label>
         <p class="muted small" id="delegate-note"></p>
+        <label id="region-row">OpenAI-Region <select name="OPENAI_REGION"></select></label>
+        <p class="muted small" id="region-note">Muss zum Projekt des OpenAI-Schlüssels passen: Ein EU-Projekt nimmt den Schlüssel nur unter „Europa“ an, ein globales nur unter „Global“.</p>
         <label class="check"><input type="checkbox" name="REACHY_GREETING"> Reachy begrüßt von sich aus</label>
         <label>Zusätzliche Infos für Reachy (Ort, Anlass, Programm)
           <textarea name="REACHY_EXTRA_INSTRUCTIONS" rows="4" maxlength="1500" placeholder="z. B. Wir sind auf der Weihnachtsfeier der Kita Sonnenschein."></textarea></label>
@@ -861,7 +863,7 @@ class DemoLink {
         wifi: { mac: '2c:cf:67:00:11:22' }, internet: { state: 'online' }, missing: [],
         settings: { REACHY_PERSONA: 'santa', REACHY_LANGUAGE: 'de', OPENAI_LIVE_VOICE: '', VOICE: 'flitz', REACHY_CITY: 'Hamburg', REACHY_GREETING: true,
           REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 300, PERSONA_LABEL: 'Weihnachtsmann',
-          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
+          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_REGION: 'eu', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
         audio: { volume: 70, mic: 60 }, key: { hint: '…a1b2' }, name: 'Reachy Mini', version: 'demo', now,
       },
     };
@@ -877,7 +879,8 @@ class DemoLink {
     if (path === '/api/options') return { personas: [{ id: 'santa', label: 'Weihnachtsmann' }, { id: 'reachy', label: 'Reachy' }, { id: 'pirate', label: "Käpt'n Rostbart (Pirat)" }, { id: 'salesman', label: 'Rudi Rabatt (Verkäufer)' }, { id: 'nova', label: 'Nova (erwachte KI)' }, { id: 'cyborg', label: 'Cyborg RX-84' }, { id: 'commentator', label: 'Frieda Flanke (Sportreporterin)' }, { id: 'news', label: 'Klara Klartext (Nachrichten)' }], languages: [{ id: 'de', label: 'Deutsch' }, { id: 'en', label: 'English' }], voices: [{ id: 'flitz', label: 'flitz · Deutsch, männlich' }, { id: 'juni', label: 'juni · Deutsch, weiblich' }, { id: 'nuri', label: 'nuri · Deutsch, weiblich' }, { id: 'cedar', label: 'cedar · mehrsprachig' }, { id: 'marin', label: 'marin · mehrsprachig' }],
       delegate_models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna', note: 'am günstigsten, für kurze, klare Aufgaben', usd_in: 0.1, usd_out: 0.5 },
         { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', note: 'schnell, stark beim Sehen mit der Kamera', usd_in: 1, usd_out: 5 },
-        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', note: 'am leistungsfähigsten, am teuersten', usd_in: 2, usd_out: 10 }] };
+        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', note: 'am leistungsfähigsten, am teuersten', usd_in: 2, usd_out: 10 }],
+      regions: [{ id: 'eu', label: 'Europa (EU-Projekt)' }, { id: 'global', label: 'Global' }] };
     return { ok: true };
   }
   close() {}
@@ -1612,6 +1615,9 @@ function fillSettings(st) {
     fillSelect(f.OPENAI_LIVE_VOICE, [['', 'Passend zu Persona und Sprache'],
       ...S.options.voices.map((x) => (typeof x === 'string' ? [x, x] : [x.id, x.label]))]);
     fillSelect(f.OPENAI_DELEGATE_MODEL, (S.options.delegate_models || []).map((m) => [m.id, m.label]));
+    fillSelect(f.OPENAI_REGION, (S.options.regions || []).map((r) => [r.id, r.label]));
+    // A voice app from before the region setting offers none: hide the row instead of an empty list.
+    $('#region-row').hidden = $('#region-note').hidden = !(S.options.regions || []).length;
     f.dataset.filled = '1';
   } else if (!S.options) { loadOptions(); return; }
   const set = (name, value) => { if (!S.settingsDirty.has(name) && document.activeElement !== f[name]) f[name].value = value ?? ''; };
@@ -1619,6 +1625,7 @@ function fillSettings(st) {
   set('REACHY_LANGUAGE', st.REACHY_LANGUAGE);
   set('OPENAI_LIVE_VOICE', st.OPENAI_LIVE_VOICE);
   set('OPENAI_DELEGATE_MODEL', st.OPENAI_DELEGATE_MODEL);
+  set('OPENAI_REGION', st.OPENAI_REGION);
   set('REACHY_EXTRA_INSTRUCTIONS', st.REACHY_EXTRA_INSTRUCTIONS);
   set('REACHY_CITY', st.REACHY_CITY);
   set('REACHY_IDLE_TIMEOUT', Math.round(st.REACHY_IDLE_TIMEOUT || 60));
