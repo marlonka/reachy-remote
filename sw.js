@@ -1,5 +1,5 @@
 // Offline shell for the remote when it is installed from HTTPS (GitHub Pages). It never caches robot API calls.
-const CACHE = 'reachy-remote-v3';
+const CACHE = 'reachy-remote-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -19,7 +19,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
   if (event.request.mode === 'navigate') {
     // The page itself: fresh when online, so an update shows at once; the cached copy when offline.
-    event.respondWith(fetch(event.request)
+    // 'no-cache' asks the server every time: GitHub Pages lets the browser keep a page for ten minutes,
+    // and a fix published in between did not reach the phone (Dec 2026).
+    event.respondWith(fetch(event.request.url, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) caches.open(CACHE).then((cache) => cache.put('./', response.clone()));
         return response;

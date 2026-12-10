@@ -270,6 +270,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
   <p id="connect-msg" class="note" role="status"></p>
   <button id="btn-help" type="button" data-help>Knöpfe am Reachy &amp; Hilfe</button>
+  <p class="muted small center" id="page-age"></p>
   <details id="clog-box" hidden>
     <summary>Verbindungsprotokoll</summary>
     <pre id="clog" tabindex="0" role="log" aria-label="Verbindungsprotokoll der Fernbedienung"></pre>
@@ -1258,6 +1259,11 @@ async function boot() {
     enter();
     applyStatus(S.link.state, S.link.state.voice.now);
     return;
+  }
+  // When this copy of the page was published: tells an old cached copy from the current one.
+  const published = new Date(document.lastModified);
+  if (!Number.isNaN(published.getTime())) {
+    $('#page-age').textContent = 'Stand der Seite: ' + published.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
   }
   let info = null;
   try {
