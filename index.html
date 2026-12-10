@@ -61,6 +61,9 @@ label { display: block; margin-block: .6rem; color: var(--muted); font-size: .9r
 label > input, label > select, label > textarea { margin-block-start: .3rem; color: var(--text); }
 .check { display: inline-flex; align-items: center; gap: .5rem; margin: 0; min-block-size: var(--target); }
 .check input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--accent); }
+/* The typed key in blocks of four, to compare with the original; the zero is slashed where the font can. */
+.key-preview { display: block; margin: 0; white-space: pre-line; overflow-wrap: anywhere; user-select: none;
+  font: 1rem/1.8 ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; font-variant-numeric: slashed-zero; }
 
 input[type="range"] {
   --track: .4rem; --thumb: 1.35rem; --fill: var(--accent); --rest: #3a3a40;
@@ -535,6 +538,9 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
     <p class="muted small">Der Schlüssel wird hier auf dem Handy mit dem Roboter-Code verschlüsselt, nur auf Reachy gespeichert und nie wieder angezeigt. Am besten ein eigener Projektschlüssel mit Ausgabenlimit.</p>
     <label for="key-input">Projektschlüssel</label>
     <input id="key-input" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" pattern="sk-\S{10,}">
+    <label class="check"><input type="checkbox" id="key-show"> Eingabe anzeigen</label>
+    <output id="key-preview" class="key-preview" for="key-input" hidden></output>
+    <p class="muted small">Beim Speichern fragt Reachy bei OpenAI nach, ob der Schlüssel stimmt. Kennt OpenAI ihn nicht, bleibt der alte gespeichert und deine Eingabe hier stehen.</p>
     <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="key-go">Speichern</button></div>
   </form>
 </dialog>
@@ -2128,10 +2134,24 @@ async function saveKey(e) {
   try {
     const pub = await voice('GET', '/api/keyex');
     const r = await voice('POST', '/api/openai/key', { sealed: await seal(pub, key, S.code, KEY_INFO, 'openai_key') });
-    input.value = '';
     $('#dlg-key').close();
-    toast(`Schlüssel gespeichert (${r.hint}).`);
+    toast(`Schlüssel gespeichert (${r.hint}). ` + (r.check === 'ok' ? 'OpenAI nimmt ihn an.'
+      : 'Prüfen ging gerade nicht (Internet?): Ob er stimmt, zeigt das erste Gespräch.'), '', 8000);
   } catch (err) { toast(err.message, 'bad'); } finally { $('#key-go').disabled = false; }
+}
+
+/** The key stays a password field (no keyboard suggestions); "Eingabe anzeigen" shows it below in blocks of four. */
+function keyPreview() {
+  const value = $('#key-input').value, out = $('#key-preview');
+  const show = $('#key-show').checked && Boolean(value);
+  out.hidden = !show;
+  out.textContent = show ? `${(value.match(/.{1,4}/g) || []).join(' ')}\n${value.length} Zeichen` : '';
+}
+
+function clearKeyForm() {
+  $('#key-input').value = '';
+  $('#key-show').checked = false;
+  keyPreview();
 }
 
 // ---- moves ----
@@ -2350,7 +2370,10 @@ function wire() {
     if (!(await confirmDialog('Zum Reachy-Hotspot?', 'Reachy verlässt das aktuelle WLAN und öffnet sein eigenes Netz „reachy-mini-ap“.', 'Wechseln'))) return;
     run('Reachy öffnet seinen Hotspot…', () => robotOp('wifi.hotspot', {}, ['POST', '/api/wifi/hotspot']));
   });
-  $('#btn-key').addEventListener('click', () => { $('#key-input').value = ''; $('#dlg-key').showModal(); });
+  $('#btn-key').addEventListener('click', () => { clearKeyForm(); $('#dlg-key').showModal(); });
+  $('#key-input').addEventListener('input', keyPreview);
+  $('#key-show').addEventListener('change', keyPreview);
+  $('#dlg-key').addEventListener('close', clearKeyForm); // nothing of the key stays in the page
   $('#key-form').addEventListener('submit', saveKey);
   $('#btn-code').addEventListener('click', async () => {
     const r = await run('', () => voice('GET', '/api/bluetooth'));
