@@ -406,8 +406,8 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
         <p class="muted small" id="delegate-note"></p>
         <label id="region-row">OpenAI-Region <select name="OPENAI_REGION"></select></label>
         <p class="muted small" id="region-note">Muss zum Projekt des OpenAI-Schlüssels passen: Ein EU-Projekt nimmt den Schlüssel nur unter „Europa“ an, ein globales nur unter „Global“.</p>
-        <label id="gestures-row">Emotionen beim Sprechen <select name="REACHY_GESTURES"></select></label>
-        <p class="muted small" id="gestures-note">Reachy zeigt von sich aus Emotionen, passend zu dem, was er gerade sagt: lachen, staunen, nicken, nachfragen. „Viel“ lässt kaum Pausen dazwischen. Gilt ab dem nächsten Gespräch.</p>
+        <label id="gestures-row">Körpersprache im Gespräch <select name="REACHY_GESTURES"></select></label>
+        <p class="muted small" id="gestures-note">Reachy bewegt sich von sich aus: Der Kopf geht mit der Stimme mit, Emotionen passen zu dem, was er gerade sagt, beim Zuhören schaut er aufmerksam und nickt, beim Nachschlagen denkt er nach. „Viel“ lässt kaum Pausen dazwischen. Gilt ab dem nächsten Gespräch.</p>
         <label class="check"><input type="checkbox" name="REACHY_GREETING"> Reachy begrüßt von sich aus</label>
         <label>Zusätzliche Infos für Reachy (Ort, Anlass, Programm)
           <textarea name="REACHY_EXTRA_INSTRUCTIONS" rows="4" maxlength="1500" placeholder="z. B. Wir sind auf der Weihnachtsfeier der Kita Sonnenschein."></textarea></label>
@@ -885,7 +885,7 @@ class DemoLink {
         wifi: { mac: '2c:cf:67:00:11:22' }, internet: { state: 'online' }, missing: [],
         settings: { REACHY_PERSONA: 'santa', REACHY_LANGUAGE: 'de', OPENAI_LIVE_VOICE: '', VOICE: 'flitz', REACHY_CITY: 'Hamburg', REACHY_GREETING: true,
           REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 300, PERSONA_LABEL: 'Weihnachtsmann',
-          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_REGION: 'eu', REACHY_GESTURES: 'normal', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
+          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_REGION: 'eu', REACHY_GESTURES: 'lively', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
         audio: { volume: 70, mic: 60 }, key: { hint: '…a1b2' }, name: 'Reachy Mini', version: 'demo', now,
       },
     };
