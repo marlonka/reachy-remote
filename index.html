@@ -400,6 +400,7 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
       <form id="settings-form" class="card">
         <h2>Persona und Stimme</h2>
         <label>Persona <select name="REACHY_PERSONA"></select></label>
+        <div class="row" id="persona-edit-row"><button type="button" id="btn-persona-edit">Eigene Persona bearbeiten</button></div>
         <label>Sprache <select name="REACHY_LANGUAGE"></select></label>
         <label>Stimme <select name="OPENAI_LIVE_VOICE"></select></label>
         <label>Hintergrund-Modell (Bewegungen, Kamera, Websuche) <select name="OPENAI_DELEGATE_MODEL"></select></label>
@@ -484,6 +485,20 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
 
 <div id="toasts" role="region" aria-label="Meldungen"></div>
 <div id="live" class="sr" aria-live="polite"></div>
+
+<dialog id="dlg-persona" aria-labelledby="dlg-persona-title" closedby="any">
+  <form method="dialog" id="persona-form">
+    <h1 id="dlg-persona-title">Eigene Persona</h1>
+    <p class="muted small">Beschreibe, wer Reachy sein soll und wie er spricht. Als Start kannst du den Text einer vorhandenen Persona laden und umschreiben. Was Reachy kann (Bewegungen, Kamera, Websuche, Gespräch beenden) und die Grundregeln (kindgerecht, keine persönlichen Daten erfragen, ehrlich eine Roboterfigur) hängt er selbst an.</p>
+    <label>Name <input id="persona-name" maxlength="40" autocomplete="off" placeholder="z. B. Professor Pixel"></label>
+    <label>Vorlage <select id="persona-template"></select></label>
+    <div class="row"><button type="button" id="btn-persona-template">Vorlage laden</button></div>
+    <label for="persona-prompt">Beschreibung</label>
+    <textarea id="persona-prompt" rows="12" required minlength="20" maxlength="6000" spellcheck="false" placeholder="Du bist …"></textarea>
+    <p class="muted small" id="persona-count" aria-live="polite"></p>
+    <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="save" id="persona-save">Speichern</button><button value="use" class="primary" id="persona-use">Speichern und verwenden</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-code" aria-labelledby="dlg-code-title">
   <form method="dialog" id="code-form">
@@ -827,7 +842,16 @@ class BleLink {
       const chunks = frames(payload, this.mid, this.chunk);
       this.queue = this.queue
         .then(async () => { for (const c of chunks) await this.rx.writeValueWithResponse(c); })
-        .catch((err) => { clog(`Senden fehlgeschlagen (${op}): ${errText(err)}`); this.pending.delete(id); clearTimeout(timer); reject(err); });
+        .catch((err) => {
+          clog(`Senden fehlgeschlagen (${op}): ${errText(err)}`);
+          this.pending.delete(id);
+          clearTimeout(timer);
+          if (!/no longer exists|GATT Server is disconnected/i.test(String(err?.message))) { reject(err); return; }
+          // The service this connection knew is gone: say so in plain words and connect afresh.
+          reject(new Error(BLE_RESTARTED));
+          if (this.device?.gatt?.connected) this.device.gatt.disconnect(); // 'gattserverdisconnected' starts the reconnect
+          else this.dropped();
+        });
     });
   }
 
@@ -898,7 +922,9 @@ class DemoLink {
   }
   async app(method, path) {
     if (path === '/api/moves') return { emotions: ['happy', 'sad', 'surprised', 'curious', 'yes', 'no', 'thinking', 'wiggle', 'laughing1', 'loving1', 'proud1', 'welcoming1'], dances: ['groovy_sway_and_roll', 'side_to_side'] };
-    if (path === '/api/options') return { personas: [{ id: 'santa', label: 'Weihnachtsmann' }, { id: 'reachy', label: 'Reachy' }, { id: 'pirate', label: "Käpt'n Rostbart (Pirat)" }, { id: 'salesman', label: 'Rudi Rabatt (Verkäufer)' }, { id: 'nova', label: 'Nova (erwachte KI)' }, { id: 'cyborg', label: 'Cyborg RX-84' }, { id: 'commentator', label: 'Frieda Flanke (Sportreporterin)' }, { id: 'news', label: 'Klara Klartext (Nachrichten)' }], languages: [{ id: 'de', label: 'Deutsch' }, { id: 'en', label: 'English' }], voices: [{ id: 'flitz', label: 'flitz · Deutsch, männlich' }, { id: 'juni', label: 'juni · Deutsch, weiblich' }, { id: 'nuri', label: 'nuri · Deutsch, weiblich' }, { id: 'cedar', label: 'cedar · mehrsprachig' }, { id: 'marin', label: 'marin · mehrsprachig' }],
+    if (path === '/api/persona/custom') return method === 'GET' ? { name: '', prompt: '', max: 6000, active: false } : { settings: this.state.voice.settings, missing: [] };
+    if (path.startsWith('/api/persona/template')) return { prompt: 'Du bist Reachy, ein kleiner Schreibtischroboter mit beweglichem Kopf, zwei Antennen und einer riesigen Neugier auf die Welt.\n\nPersönlichkeit:\n- Neugierig und aufmerksam.\n- Lustig auf eine leichte, verschmitzte Art.\n\nSprechen:\n- Kurz: ein bis zwei Sätze pro Antwort.\n' };
+    if (path === '/api/options') return { personas: [{ id: 'santa', label: 'Weihnachtsmann' }, { id: 'reachy', label: 'Reachy' }, { id: 'pirate', label: "Käpt'n Rostbart (Pirat)" }, { id: 'salesman', label: 'Rudi Rabatt (Verkäufer)' }, { id: 'nova', label: 'Nova (erwachte KI)' }, { id: 'cyborg', label: 'Cyborg RX-84' }, { id: 'commentator', label: 'Frieda Flanke (Sportreporterin)' }, { id: 'news', label: 'Klara Klartext (Nachrichten)' }, { id: 'custom', label: 'Eigene Persona', custom: true }], languages: [{ id: 'de', label: 'Deutsch' }, { id: 'en', label: 'English' }], voices: [{ id: 'flitz', label: 'flitz · Deutsch, männlich' }, { id: 'juni', label: 'juni · Deutsch, weiblich' }, { id: 'nuri', label: 'nuri · Deutsch, weiblich' }, { id: 'cedar', label: 'cedar · mehrsprachig' }, { id: 'marin', label: 'marin · mehrsprachig' }],
       delegate_models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna', note: 'am günstigsten, für kurze, klare Aufgaben', usd_in: 0.1, usd_out: 0.5 },
         { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', note: 'schnell, stark beim Sehen mit der Kamera', usd_in: 1, usd_out: 5 },
         { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', note: 'am leistungsfähigsten, am teuersten', usd_in: 2, usd_out: 10 }],
@@ -1279,6 +1305,10 @@ async function copyText(text) {
 const NOT_FOUND = 'Reachy nicht in der Liste? Tipp noch einmal: Dann zeigt sie alle Bluetooth-Geräte, dort „reachy-mini“ wählen. ' +
   'Hörst du leise seinen Lüfter, ist er an (nach dem Einschalten ein bis zwei Minuten warten). Ist es still, den Knopf hinten ' +
   'am Fuß einmal drücken.';
+
+// Chrome's "GATT Service no longer exists": Reachy's Bluetooth service restarted under a connection that is still up.
+const BLE_RESTARTED = 'Reachys Bluetooth-Dienst wurde neu gestartet, zum Beispiel nach einem Update. Die Fernbedienung ' +
+  'verbindet sich gerade neu: bitte gleich noch einmal tippen.';
 
 const BLE_STUCK = 'Reachy antwortet nicht über Bluetooth. Andere Fernbedienungs-Tabs und Pollens App schließen, Bluetooth am ' +
   'Handy aus- und wieder einschalten, dann noch einmal tippen. Hilft das nicht: Reachy neu starten (aus, 5 Sekunden warten, an).';
@@ -2166,6 +2196,50 @@ async function saveKey(e) {
 
 const keyValue = () => $('#key-input').value.replace(/\s+/g, '');
 
+// ---- the operator's own persona: its text lives on Reachy, the built-in ones are templates ----
+async function openPersona() {
+  await run('', async () => {
+    const r = await voice('GET', '/api/persona/custom');
+    $('#persona-name').value = r.name || '';
+    $('#persona-prompt').value = r.prompt || '';
+    $('#persona-prompt').maxLength = r.max || 6000;
+    fillSelect($('#persona-template'), (S.options?.personas || []).filter((p) => !p.custom).map((p) => [p.id, p.label]));
+    personaCount();
+    $('#dlg-persona').showModal();
+  });
+}
+
+function personaCount() {
+  const t = $('#persona-prompt');
+  $('#persona-count').textContent = `${t.value.length} von ${t.maxLength} Zeichen`;
+}
+
+async function loadPersonaTemplate() {
+  const t = $('#persona-prompt');
+  if (t.value.trim() && !await confirmDialog('Vorlage laden', 'Der jetzige Text wird durch die Vorlage ersetzt.', 'Ersetzen')) return;
+  try {
+    const lang = $('#settings-form').REACHY_LANGUAGE.value || 'de';
+    const r = await voice('GET', `/api/persona/template?id=${$('#persona-template').value}&lang=${lang}`);
+    t.value = r.prompt;
+    if (!$('#persona-name').value.trim()) $('#persona-name').value = `Mein ${$('#persona-template').selectedOptions[0]?.textContent || 'Reachy'}`.slice(0, 40);
+    personaCount();
+  } catch (err) { toast(err.message, 'bad'); }
+}
+
+async function savePersona(e) {
+  const how = e.submitter?.value;
+  if (how !== 'save' && how !== 'use') return;
+  e.preventDefault();
+  for (const b of [$('#persona-save'), $('#persona-use')]) b.disabled = true;
+  try {
+    const r = await voice('POST', '/api/persona/custom',
+      { name: $('#persona-name').value, prompt: $('#persona-prompt').value, use: how === 'use' });
+    if (S.data?.voice && r.settings) { S.data.voice.settings = r.settings; S.settingsDirty.delete('REACHY_PERSONA'); render(); }
+    $('#dlg-persona').close();
+    toast(how === 'use' ? 'Gespeichert. Reachy ist ab dem nächsten Gespräch deine Persona.' : 'Persona gespeichert.');
+  } catch (err) { toast(err.message, 'bad'); } finally { for (const b of [$('#persona-save'), $('#persona-use')]) b.disabled = false; }
+}
+
 /** Redraw the layer over the key field and the count; "Eingabe anzeigen" decides whether the layer shows. */
 function keyPreview() {
   const input = $('#key-input'), mirror = $('#key-mirror'), show = $('#key-show').checked;
@@ -2406,6 +2480,10 @@ function wire() {
     run('Reachy öffnet seinen Hotspot…', () => robotOp('wifi.hotspot', {}, ['POST', '/api/wifi/hotspot']));
   });
   $('#btn-key').addEventListener('click', () => { clearKeyForm(); $('#dlg-key').showModal(); });
+  $('#btn-persona-edit').addEventListener('click', openPersona);
+  $('#btn-persona-template').addEventListener('click', loadPersonaTemplate);
+  $('#persona-prompt').addEventListener('input', personaCount);
+  $('#persona-form').addEventListener('submit', savePersona);
   $('#key-input').addEventListener('input', keyPreview);
   $('#key-input').addEventListener('scroll', (e) => { $('#key-mirror').scrollTop = e.target.scrollTop; });
   $('#key-show').addEventListener('change', keyPreview);
