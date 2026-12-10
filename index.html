@@ -1039,7 +1039,8 @@ class PollenLink {
   constructor(device, { dropped } = {}) {
     this.device = device;
     this.onDrop = () => dropped?.();
-    this.onNote = (e) => this.note(gattText(e.target.value));
+    // Chrome fires this event for a finished read too; only notifications carry a result.
+    this.onNote = (e) => { if (!this.reading) this.note(gattText(e.target.value)); };
   }
 
   async open() {
@@ -1079,16 +1080,30 @@ class PollenLink {
     return job;
   }
 
+  /**
+   * The reply value. The read's own characteristicvaluechanged must not count as a result: it made every
+   * "OK: working" command return at once, and the late result then overwrote the next command's reply
+   * ("Anmeldung fehlgeschlagen" on a Pixel, Dec 2026).
+   */
+  async read() {
+    this.reading = true;
+    try {
+      return gattText(await within(this.resp.readValue(), 8000));
+    } finally {
+      this.reading = false;
+    }
+  }
+
   /** Write a command and read the immediate reply; "OK: working" means the result follows as a notification. */
   async ask(cmd, wait = 20000) {
     this.backlog.length = 0; // whatever is still queued belongs to an earlier command
     await within(this.cmd.writeValueWithResponse(enc(cmd)), 10000);
-    const sync = gattText(await within(this.resp.readValue(), 8000));
+    const sync = await this.read();
     if (sync !== 'OK: working') return sync;
     if (this.notifying) return this.nextNote(wait);
     for (const end = Date.now() + wait; Date.now() < end;) { // without notifications the result still lands in the value
       await new Promise((r) => setTimeout(r, 500));
-      const now = gattText(await within(this.resp.readValue(), 8000));
+      const now = await this.read();
       if (now !== 'OK: working') return now;
     }
     throw new Error('Reachy antwortet nicht.');
@@ -1118,7 +1133,7 @@ class PollenLink {
       if (!this.device.gatt.connected) return 'dropped';
       return (await this.ask('PING', 8000).catch(() => '')) === 'PONG' ? 'done' : 'unknown';
     }
-    const error = pollenError(gattText(await within(this.resp.readValue(), 8000))); // else the PIN's "OK: Connected"
+    const error = pollenError(await this.read()); // else the PIN's "OK: Connected"
     if (error) throw new Error(error);
     return 'done';
   }
