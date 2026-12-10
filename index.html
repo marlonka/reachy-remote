@@ -61,9 +61,20 @@ label { display: block; margin-block: .6rem; color: var(--muted); font-size: .9r
 label > input, label > select, label > textarea { margin-block-start: .3rem; color: var(--text); }
 .check { display: inline-flex; align-items: center; gap: .5rem; margin: 0; min-block-size: var(--target); }
 .check input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--accent); }
-/* The typed key in blocks of four, to compare with the original; the zero is slashed where the font can. */
-.key-preview { display: block; margin: 0; white-space: pre-line; overflow-wrap: anywhere; user-select: none;
-  font: 1rem/1.8 ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; font-variant-numeric: slashed-zero; }
+/* The key field: masked until "Eingabe anzeigen". Shown, a layer on top draws the same text with coloured digits
+   and a slashed zero (0/O and 1/l/I look alike, and few phone fonts slash the zero); the field's own text is clear. */
+.key-field { position: relative; }
+.key-field textarea, .key-mirror {
+  font: 1rem/1.7 ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; letter-spacing: .06em;
+  padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; word-break: break-all;
+}
+.key-field textarea { display: block; resize: none; field-sizing: content; min-block-size: 6.4rem; -webkit-text-security: disc; }
+.key-mirror { position: absolute; inset: 0; margin: 0; overflow: hidden; border-color: transparent; color: var(--text);
+  pointer-events: none; visibility: hidden; }
+.key-field.shown textarea { -webkit-text-security: none; color: transparent; caret-color: var(--text); }
+.key-field.shown .key-mirror { visibility: visible; }
+.key-mirror .num { color: #8ec8ff; }
+.key-mirror .zero { background: linear-gradient(to top right, transparent calc(50% - .9px), currentColor calc(50% - .9px) calc(50% + .9px), transparent calc(50% + .9px)) center / 70% 52% no-repeat; }
 
 input[type="range"] {
   --track: .4rem; --thumb: 1.35rem; --fill: var(--accent); --rest: #3a3a40;
@@ -537,10 +548,13 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
     <h1 id="dlg-key-title">OpenAI-Schlüssel ersetzen</h1>
     <p class="muted small">Der Schlüssel wird hier auf dem Handy mit dem Roboter-Code verschlüsselt, nur auf Reachy gespeichert und nie wieder angezeigt. Am besten ein eigener Projektschlüssel mit Ausgabenlimit.</p>
     <label for="key-input">Projektschlüssel</label>
-    <input id="key-input" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" pattern="sk-\S{10,}">
+    <div class="key-field" id="key-field">
+      <textarea id="key-input" rows="4" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></textarea>
+      <div class="key-mirror" id="key-mirror" aria-hidden="true"></div>
+    </div>
     <label class="check"><input type="checkbox" id="key-show"> Eingabe anzeigen</label>
-    <output id="key-preview" class="key-preview" for="key-input" hidden></output>
-    <p class="muted small">Beim Speichern fragt Reachy bei OpenAI nach, ob der Schlüssel stimmt. Kennt OpenAI ihn nicht, bleibt der alte gespeichert und deine Eingabe hier stehen.</p>
+    <p class="muted small" id="key-count" aria-live="polite"></p>
+    <p class="muted small">Leerzeichen und Zeilenumbrüche zählen nicht, du kannst in Blöcken tippen. Ziffern sind blau, die Null ist durchgestrichen. Beim Speichern fragt Reachy bei OpenAI nach, ob der Schlüssel stimmt.</p>
     <div class="row end"><button value="" formnovalidate>Abbrechen</button><button value="ok" class="primary" id="key-go">Speichern</button></div>
   </form>
 </dialog>
@@ -2128,24 +2142,39 @@ async function rescueTool(name) {
 async function saveKey(e) {
   if (e.submitter?.value !== 'ok') return;
   e.preventDefault();
-  const input = $('#key-input');
-  const key = input.value.trim();
+  const key = keyValue();
   $('#key-go').disabled = true;
   try {
     const pub = await voice('GET', '/api/keyex');
     const r = await voice('POST', '/api/openai/key', { sealed: await seal(pub, key, S.code, KEY_INFO, 'openai_key') });
+    if (r.check === 'rejected') { // saved as asked, but it will not work: keep the input so a typing mistake can be fixed
+      toast(`Gespeichert (${r.hint}), aber OpenAI kennt diesen Schlüssel nicht: Gespräche gehen damit nicht. ` +
+        'Vergleiche die Eingabe Zeichen für Zeichen und speichere noch einmal.', 'bad', 12000);
+      return;
+    }
     $('#dlg-key').close();
     toast(`Schlüssel gespeichert (${r.hint}). ` + (r.check === 'ok' ? 'OpenAI nimmt ihn an.'
       : 'Prüfen ging gerade nicht (Internet?): Ob er stimmt, zeigt das erste Gespräch.'), '', 8000);
   } catch (err) { toast(err.message, 'bad'); } finally { $('#key-go').disabled = false; }
 }
 
-/** The key stays a password field (no keyboard suggestions); "Eingabe anzeigen" shows it below in blocks of four. */
+const keyValue = () => $('#key-input').value.replace(/\s+/g, '');
+
+/** Redraw the layer over the key field and the count; "Eingabe anzeigen" decides whether the layer shows. */
 function keyPreview() {
-  const value = $('#key-input').value, out = $('#key-preview');
-  const show = $('#key-show').checked && Boolean(value);
-  out.hidden = !show;
-  out.textContent = show ? `${(value.match(/.{1,4}/g) || []).join(' ')}\n${value.length} Zeichen` : '';
+  const input = $('#key-input'), mirror = $('#key-mirror'), show = $('#key-show').checked;
+  $('#key-field').classList.toggle('shown', show);
+  mirror.replaceChildren(...(show ? input.value.split(/(\d)/) : []).map((part) => {
+    if (!/^\d$/.test(part)) return part;
+    const digit = document.createElement('span');
+    digit.className = part === '0' ? 'num zero' : 'num';
+    digit.textContent = part;
+    return digit;
+  }), '\u200b'); // keeps a last empty line as tall as the field's
+  mirror.scrollTop = input.scrollTop;
+  const key = keyValue();
+  $('#key-count').textContent = key ? `${key.length} Zeichen` : '';
+  input.setCustomValidity(!key || /^sk-\S{10,}$/.test(key) ? '' : 'Ein OpenAI-Schlüssel beginnt mit sk- und ist viel länger.');
 }
 
 function clearKeyForm() {
@@ -2372,6 +2401,7 @@ function wire() {
   });
   $('#btn-key').addEventListener('click', () => { clearKeyForm(); $('#dlg-key').showModal(); });
   $('#key-input').addEventListener('input', keyPreview);
+  $('#key-input').addEventListener('scroll', (e) => { $('#key-mirror').scrollTop = e.target.scrollTop; });
   $('#key-show').addEventListener('change', keyPreview);
   $('#dlg-key').addEventListener('close', clearKeyForm); // nothing of the key stays in the page
   $('#key-form').addEventListener('submit', saveKey);
