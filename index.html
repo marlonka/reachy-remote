@@ -406,6 +406,8 @@ details.sub summary { cursor: pointer; font-weight: 650; min-block-size: var(--t
         <p class="muted small" id="delegate-note"></p>
         <label id="region-row">OpenAI-Region <select name="OPENAI_REGION"></select></label>
         <p class="muted small" id="region-note">Muss zum Projekt des OpenAI-Schlüssels passen: Ein EU-Projekt nimmt den Schlüssel nur unter „Europa“ an, ein globales nur unter „Global“.</p>
+        <label id="gestures-row">Emotionen beim Sprechen <select name="REACHY_GESTURES"></select></label>
+        <p class="muted small" id="gestures-note">Reachy zeigt von sich aus Emotionen, passend zu dem, was er gerade sagt: lachen, staunen, nicken, nachfragen. „Viel“ lässt kaum Pausen dazwischen. Gilt ab dem nächsten Gespräch.</p>
         <label class="check"><input type="checkbox" name="REACHY_GREETING"> Reachy begrüßt von sich aus</label>
         <label>Zusätzliche Infos für Reachy (Ort, Anlass, Programm)
           <textarea name="REACHY_EXTRA_INSTRUCTIONS" rows="4" maxlength="1500" placeholder="z. B. Wir sind auf der Weihnachtsfeier der Kita Sonnenschein."></textarea></label>
@@ -883,7 +885,7 @@ class DemoLink {
         wifi: { mac: '2c:cf:67:00:11:22' }, internet: { state: 'online' }, missing: [],
         settings: { REACHY_PERSONA: 'santa', REACHY_LANGUAGE: 'de', OPENAI_LIVE_VOICE: '', VOICE: 'flitz', REACHY_CITY: 'Hamburg', REACHY_GREETING: true,
           REACHY_EXTRA_INSTRUCTIONS: '', REACHY_IDLE_TIMEOUT: 60, REACHY_MAX_SESSION: 300, PERSONA_LABEL: 'Weihnachtsmann',
-          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_REGION: 'eu', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
+          OPENAI_DELEGATE_MODEL: 'gpt-6-luna', OPENAI_REGION: 'eu', REACHY_GESTURES: 'normal', OPENAI_LIVE_MODEL: 'gpt-live-1.1' },
         audio: { volume: 70, mic: 60 }, key: { hint: '…a1b2' }, name: 'Reachy Mini', version: 'demo', now,
       },
     };
@@ -900,7 +902,8 @@ class DemoLink {
       delegate_models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna', note: 'am günstigsten, für kurze, klare Aufgaben', usd_in: 0.1, usd_out: 0.5 },
         { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', note: 'schnell, stark beim Sehen mit der Kamera', usd_in: 1, usd_out: 5 },
         { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', note: 'am leistungsfähigsten, am teuersten', usd_in: 2, usd_out: 10 }],
-      regions: [{ id: 'eu', label: 'Europa (EU-Projekt)' }, { id: 'global', label: 'Global' }] };
+      regions: [{ id: 'eu', label: 'Europa (EU-Projekt)' }, { id: 'global', label: 'Global' }],
+      gestures: [{ id: 'off', label: 'Aus' }, { id: 'normal', label: 'Normal' }, { id: 'lively', label: 'Viel' }] };
     return { ok: true };
   }
   close() {}
@@ -1638,6 +1641,8 @@ function fillSettings(st) {
     fillSelect(f.OPENAI_REGION, (S.options.regions || []).map((r) => [r.id, r.label]));
     // A voice app from before the region setting offers none: hide the row instead of an empty list.
     $('#region-row').hidden = $('#region-note').hidden = !(S.options.regions || []).length;
+    fillSelect(f.REACHY_GESTURES, (S.options.gestures || []).map((g) => [g.id, g.label]));
+    $('#gestures-row').hidden = $('#gestures-note').hidden = !(S.options.gestures || []).length;
     f.dataset.filled = '1';
   } else if (!S.options) { loadOptions(); return; }
   const set = (name, value) => { if (!S.settingsDirty.has(name) && document.activeElement !== f[name]) f[name].value = value ?? ''; };
@@ -1646,6 +1651,7 @@ function fillSettings(st) {
   set('OPENAI_LIVE_VOICE', st.OPENAI_LIVE_VOICE);
   set('OPENAI_DELEGATE_MODEL', st.OPENAI_DELEGATE_MODEL);
   set('OPENAI_REGION', st.OPENAI_REGION);
+  set('REACHY_GESTURES', st.REACHY_GESTURES);
   set('REACHY_EXTRA_INSTRUCTIONS', st.REACHY_EXTRA_INSTRUCTIONS);
   set('REACHY_CITY', st.REACHY_CITY);
   set('REACHY_IDLE_TIMEOUT', Math.round(st.REACHY_IDLE_TIMEOUT || 60));
